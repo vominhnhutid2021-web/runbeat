@@ -1,0 +1,147 @@
+import 'package:latlong2/latlong.dart';
+
+/// Một điểm GPS đã ghi trong buổi chạy.
+class TrackPoint {
+  const TrackPoint({
+    required this.position,
+    required this.elapsed,
+    required this.distance,
+    required this.segment,
+    required this.speed,
+  });
+
+  final LatLng position;
+
+  /// Thời gian chạy (không tính lúc tạm dừng) tại điểm này.
+  final Duration elapsed;
+
+  /// Quãng đường cộng dồn (mét) tại điểm này.
+  final double distance;
+
+  /// Đoạn thứ mấy — mỗi lần tạm dừng rồi chạy tiếp sẽ sang đoạn mới,
+  /// để không vẽ đường thẳng nối hai chỗ cách xa nhau.
+  final int segment;
+
+  /// Tốc độ tức thời (m/s) so với điểm trước.
+  final double speed;
+
+  /// Lưu gọn dạng mảng để tiết kiệm dung lượng:
+  /// [vĩ độ, kinh độ, ms, mét, đoạn, tốc độ]
+  List<num> toJson() => [
+        double.parse(position.latitude.toStringAsFixed(6)),
+        double.parse(position.longitude.toStringAsFixed(6)),
+        elapsed.inMilliseconds,
+        double.parse(distance.toStringAsFixed(1)),
+        segment,
+        double.parse(speed.toStringAsFixed(2)),
+      ];
+
+  factory TrackPoint.fromJson(List<dynamic> j) => TrackPoint(
+        position: LatLng((j[0] as num).toDouble(), (j[1] as num).toDouble()),
+        elapsed: Duration(milliseconds: (j[2] as num).toInt()),
+        distance: (j[3] as num).toDouble(),
+        segment: (j[4] as num).toInt(),
+        speed: (j[5] as num).toDouble(),
+      );
+}
+
+/// Một buổi chạy đã hoàn thành.
+class RunSession {
+  RunSession({
+    required this.id,
+    required this.startTime,
+    required this.duration,
+    required this.distance,
+    required this.points,
+    required this.splits,
+    required this.calories,
+    required this.simulated,
+  });
+
+  final String id;
+  final DateTime startTime;
+  final Duration duration;
+
+  /// Tổng quãng đường (mét)
+  final double distance;
+  final List<TrackPoint> points;
+
+  /// Thời gian của từng km trọn vẹn.
+  final List<Duration> splits;
+  final int calories;
+
+  /// true nếu ghi bằng chế độ demo (GPS giả lập).
+  final bool simulated;
+
+  String get name => _runName(startTime);
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'start': startTime.toIso8601String(),
+        'durationMs': duration.inMilliseconds,
+        'distance': distance,
+        'points': points.map((p) => p.toJson()).toList(),
+        'splitsMs': splits.map((d) => d.inMilliseconds).toList(),
+        'calories': calories,
+        'simulated': simulated,
+      };
+
+  factory RunSession.fromJson(Map<String, dynamic> j) => RunSession(
+        id: j['id'] as String,
+        startTime: DateTime.parse(j['start'] as String),
+        duration: Duration(milliseconds: (j['durationMs'] as num).toInt()),
+        distance: (j['distance'] as num).toDouble(),
+        points: (j['points'] as List)
+            .map((p) => TrackPoint.fromJson(p as List<dynamic>))
+            .toList(),
+        splits: (j['splitsMs'] as List)
+            .map((ms) => Duration(milliseconds: (ms as num).toInt()))
+            .toList(),
+        calories: (j['calories'] as num).toInt(),
+        simulated: j['simulated'] as bool? ?? false,
+      );
+
+  /// Pace trung bình (giây/km)
+  double? get avgPace =>
+      distance < 50 ? null : duration.inSeconds / (distance / 1000);
+
+  /// Pace từng km, gồm cả km cuối chưa trọn (nếu dài hơn 100 m).
+  List<KmPace> get kmPaces {
+    final result = <KmPace>[];
+    for (var i = 0; i < splits.length; i++) {
+      result.add(KmPace(
+        label: 'Km ${i + 1}',
+        secPerKm: splits[i].inSeconds.toDouble(),
+      ));
+    }
+    final rest = distance - splits.length * 1000;
+    if (rest > 100) {
+      final usedTime =
+          splits.fold<int>(0, (sum, d) => sum + d.inSeconds);
+      final restTime = duration.inSeconds - usedTime;
+      result.add(KmPace(
+        label: 'Km ${splits.length + 1}',
+        secPerKm: restTime / (rest / 1000),
+        partialKm: rest / 1000,
+      ));
+    }
+    return result;
+  }
+
+  static String _runName(DateTime d) {
+    final h = d.hour;
+    if (h < 11) return 'Chạy sáng';
+    if (h < 14) return 'Chạy trưa';
+    if (h < 18) return 'Chạy chiều';
+    return 'Chạy tối';
+  }
+}
+
+class KmPace {
+  const KmPace({required this.label, required this.secPerKm, this.partialKm});
+  final String label;
+  final double secPerKm;
+
+  /// Khác null nếu là km cuối chưa trọn (ví dụ 0,2 km).
+  final double? partialKm;
+}
