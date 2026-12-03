@@ -157,6 +157,9 @@ class StepService extends ChangeNotifier {
     });
   }
 
+  /// Số bước thô từ cảm biến (để tính cadence khi chạy). null nếu chưa có.
+  int? get rawSteps => sensorActive ? _lastRaw : null;
+
   bool get hasData => _hourly.values.any((h) => h.any((v) => v > 0));
 
   // ===================== Dữ liệu mẫu =====================

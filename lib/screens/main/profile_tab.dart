@@ -2,14 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../../app_state.dart';
 import '../../services/auth_service.dart';
+import '../health/health_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_buttons.dart';
+import '../../widgets/avatar_picker.dart';
+import '../../widgets/profile_avatar.dart';
+import '../profile/edit_profile_screen.dart';
 import '../onboarding/register_screen.dart';
 import '../onboarding/welcome_screen.dart';
 
 /// Hồ sơ: hiển thị thông tin đã nhập ở bước mở đầu.
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
+
+  void _openEdit(BuildContext context) => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+      );
 
   String _fmt(double? v, String unit) =>
       v == null ? 'Chưa nhập' : '${v.toStringAsFixed(v % 1 == 0 ? 0 : 1)} $unit';
@@ -24,15 +33,47 @@ class ProfileTab extends StatelessWidget {
         builder: (context, _) => ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            const Text('Hồ sơ',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 24),
             Row(
               children: [
-                const CircleAvatar(
-                  radius: 32,
-                  backgroundColor: AppColors.lime,
-                  child: Icon(Icons.person, size: 36, color: AppColors.textOnLime),
+                const Expanded(
+                  child: Text('Hồ sơ',
+                      style:
+                          TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                ),
+                IconButton(
+                  tooltip: 'Chỉnh sửa hồ sơ',
+                  onPressed: () => _openEdit(context),
+                  icon: const Icon(Icons.edit_rounded, color: AppColors.lime),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                // Chạm vào ảnh → mở bảng chọn avatar chibi / thư viện / chụp ảnh
+                GestureDetector(
+                  onTap: () => pickAndSaveAvatar(context),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ProfileAvatar.me(size: 72),
+                      Positioned(
+                        right: -2,
+                        bottom: -2,
+                        child: Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: AppColors.lime,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                                color: AppColors.background, width: 2.5),
+                          ),
+                          child: const Icon(Icons.photo_camera_rounded,
+                              size: 14, color: AppColors.textOnLime),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -40,7 +81,9 @@ class ProfileTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        s.isGuest ? 'Khách' : (s.name ?? 'Người chạy'),
+                        (s.name?.isNotEmpty ?? false)
+                            ? s.name!
+                            : (s.isGuest ? 'Khách' : 'Người chạy'),
                         style: const TextStyle(
                             fontSize: 20, fontWeight: FontWeight.w700),
                       ),
@@ -48,7 +91,7 @@ class ProfileTab extends StatelessWidget {
                       Text(
                         s.isGuest
                             ? 'Đang dùng thử — dữ liệu chỉ lưu trên máy'
-                            : (s.email ?? ''),
+                            : s.contact,
                         style: const TextStyle(color: AppColors.textSecondary),
                       ),
                       if (!s.isGuest) ...[
@@ -69,7 +112,23 @@ class ProfileTab extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.lime,
+                  side: const BorderSide(color: AppColors.lime),
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                onPressed: () => _openEdit(context),
+                icon: const Icon(Icons.manage_accounts_rounded),
+                label: const Text('Chỉnh sửa hồ sơ',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ),
+            const SizedBox(height: 16),
             _InfoRow('Chiều cao', _fmt(s.heightCm, 'cm')),
             _InfoRow('Cân nặng', _fmt(s.weightKg, 'kg')),
             _InfoRow('Tuổi', s.age == null ? 'Chưa nhập' : '${s.age}'),
@@ -78,7 +137,46 @@ class ProfileTab extends StatelessWidget {
                 s.maxHeartRate == null ? '—' : '${s.maxHeartRate} bpm'),
             _InfoRow('Mục tiêu', s.goal.label),
             _InfoRow('Mục tiêu bước/ngày', '${s.dailyStepGoal}'),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.monitor_heart_rounded,
+                  color: AppColors.lime),
+              title: const Text('Sức khỏe',
+                  style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text('Nhật ký, điểm Sẵn sàng, vùng nhịp tim',
+                  style: TextStyle(color: AppColors.textSecondary)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HealthScreen()),
+              ),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              activeThumbColor: AppColors.textOnLime,
+              activeTrackColor: AppColors.lime,
+              title: const Text('Giọng nói khi chạy',
+                  style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text('Chỉ dẫn rẽ, cảnh báo lệch đường',
+                  style: TextStyle(color: AppColors.textSecondary)),
+              value: s.voiceEnabled,
+              onChanged: (v) => s.setVoice(enabled: v),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              activeThumbColor: AppColors.textOnLime,
+              activeTrackColor: AppColors.lime,
+              title: const Text('Báo mỗi km',
+                  style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text('Đọc quãng đường và pace trung bình',
+                  style: TextStyle(color: AppColors.textSecondary)),
+              value: s.kmAnnouncements,
+              onChanged: s.voiceEnabled
+                  ? (v) => s.setVoice(kmAnnounce: v)
+                  : null,
+            ),
+            const SizedBox(height: 24),
             SecondaryButton(
               label: s.isGuest ? 'Tạo tài khoản để lưu lên mây' : 'Đăng xuất',
               icon: s.isGuest ? Icons.cloud_upload_rounded : Icons.logout_rounded,

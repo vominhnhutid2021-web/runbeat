@@ -10,8 +10,9 @@ import '../../services/run_tracker.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/app_buttons.dart';
+import '../../widgets/music_player_bar.dart';
 import '../../widgets/run_map.dart';
-import 'active_run_screen.dart';
+import 'run_launcher.dart';
 import 'run_summary_screen.dart';
 
 /// Tab "Chạy": xem vị trí hiện tại, bật chế độ demo, bắt đầu chạy,
@@ -75,17 +76,7 @@ class _RunTabState extends State<RunTab> {
   Future<void> _start() async {
     setState(() => _starting = true);
     try {
-      if (!_demoMode) {
-        final ok = await PermissionService.ensureLocationReady(context);
-        if (!ok) return;
-      }
-      await RunTracker.instance
-          .start(simulate: _demoMode, simSpeed: _demoSpeed);
-      if (!mounted) return;
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const ActiveRunScreen()),
-      );
+      await launchRun(context, demo: _demoMode, speed: _demoSpeed);
       _loadLocation(); // cập nhật lại vị trí sau khi chạy xong
     } finally {
       if (mounted) setState(() => _starting = false);
@@ -208,6 +199,9 @@ class _RunTabState extends State<RunTab> {
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          // Mở nhạc trước khi chạy
+          const MusicPlayerBar(),
           const SizedBox(height: 20),
           PrimaryButton(
             label: _starting ? 'Đang chuẩn bị...' : 'Bắt đầu chạy',

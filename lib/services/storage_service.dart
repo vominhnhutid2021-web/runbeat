@@ -6,6 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_state.dart';
 import '../models/run_models.dart';
+import '../models/saved_route.dart';
+import 'achievements.dart';
+import 'health_log.dart';
+import 'route_store.dart';
 import 'run_history.dart';
 import 'step_service.dart';
 
@@ -19,6 +23,9 @@ class StorageService {
   static const _kProfile = 'profile_v1';
   static const _kRuns = 'runs_v1';
   static const _kSteps = 'steps_v1';
+  static const _kRoutes = 'routes_v1';
+  static const _kHealth = 'health_v1';
+  static const _kChallenges = 'challenges_v1';
 
   static late SharedPreferences _prefs;
   static final Map<String, Timer> _debounce = {};
@@ -34,6 +41,18 @@ class StorageService {
       RunHistory.instance.load(runs);
     });
     _load(_kSteps, (j) => StepService.instance.loadJson(j as Map<String, dynamic>));
+    _load(_kChallenges,
+        (j) => ChallengeService.instance.loadJson(j as Map<String, dynamic>));
+    _load(_kHealth,
+        (j) => HealthLog.instance.loadJson(j as Map<String, dynamic>));
+    _load(_kRoutes, (j) {
+      RouteStore.instance.load((j as List)
+          .map((r) => SavedRoute.fromJson(r as Map<String, dynamic>))
+          .toList());
+    });
+
+    // Lần đầu có tính năng huy chương: không chúc mừng dồn các huy chương cũ
+    ChallengeService.instance.markAllSeenIfFirstTime();
 
     // Tự lưu khi có thay đổi
     AppState.instance.addListener(
@@ -45,6 +64,12 @@ class StorageService {
             .toList()));
     StepService.instance.addListener(
         () => _save(_kSteps, () => StepService.instance.toJson()));
+    ChallengeService.instance.addListener(() =>
+        _save(_kChallenges, () => ChallengeService.instance.toJson()));
+    HealthLog.instance.addListener(
+        () => _save(_kHealth, () => HealthLog.instance.toJson()));
+    RouteStore.instance.addListener(() => _save(_kRoutes,
+        () => RouteStore.instance.routes.map((r) => r.toJson()).toList()));
   }
 
   static void _load(String key, void Function(Object json) apply) {

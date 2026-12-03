@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../services/step_service.dart';
+import '../challenges/challenges_tab.dart';
+import '../routes/routes_tab.dart';
 import '../run/run_tab.dart';
 import 'home_tab.dart';
-import 'placeholder_tab.dart';
 import 'profile_tab.dart';
 
 /// Khung chính với 5 tab ở thanh dưới.
@@ -31,16 +32,8 @@ class _MainShellState extends State<MainShell> {
     final tabs = [
       HomeTab(onStartRun: () => _goTo(1)),
       const RunTab(),
-      const PlaceholderTab(
-        title: 'Cung đường của tôi',
-        icon: Icons.route_rounded,
-        message: 'Lưu, lọc và chia sẻ cung đường\nthuộc giai đoạn 2.',
-      ),
-      const PlaceholderTab(
-        title: 'Thử thách',
-        icon: Icons.emoji_events_rounded,
-        message: 'Chuỗi ngày, huy chương và bảng xếp hạng bạn bè\nthuộc giai đoạn 3.',
-      ),
+      const RoutesTab(),
+      const ChallengesTab(),
       const ProfileTab(),
     ];
 

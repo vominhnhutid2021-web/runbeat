@@ -3,9 +3,14 @@ import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 
+import '../../app_state.dart';
+import '../../services/heart_rate.dart';
+import '../../services/route_guide.dart';
 import '../../services/run_tracker.dart';
+import '../../services/voice_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/formatters.dart';
+import '../../widgets/music_player_bar.dart';
 import '../../widgets/run_map.dart';
 import 'run_summary_screen.dart';
 
@@ -127,7 +132,7 @@ class _ActiveRunScreenState extends State<ActiveRunScreen> {
       },
       child: Scaffold(
         body: ListenableBuilder(
-          listenable: _tracker,
+          listenable: Listenable.merge([_tracker, AppState.instance]),
           builder: (context, _) {
             final t = _tracker;
             final pos = t.current;
@@ -145,8 +150,17 @@ class _ActiveRunScreenState extends State<ActiveRunScreen> {
                       controller: _mapController,
                       center: pos ?? RunTracker.demoRoute.first,
                       zoom: 17,
-                      polylines: RunMap.routeLines(t.points,
-                          color: const Color(0xFF3B82F6)),
+                      polylines: [
+                        // cung đường cần chạy theo (vẽ mờ phía dưới)
+                        if (t.route != null)
+                          Polyline(
+                            points: t.route!.points,
+                            color: AppColors.lime.withValues(alpha: 0.45),
+                            strokeWidth: 9,
+                          ),
+                        ...RunMap.routeLines(t.points,
+                            color: const Color(0xFF3B82F6)),
+                      ],
                       marker: pos,
                       startMarker:
                           t.points.isEmpty ? null : t.points.first.position,
@@ -158,46 +172,83 @@ class _ActiveRunScreenState extends State<ActiveRunScreen> {
                   ),
                 ),
 
-                // Trạng thái GPS
+                // Chỉ dẫn rẽ (nếu chạy theo cung đường) + trạng thái GPS
                 SafeArea(
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: _GpsPill(
-                        quality: t.gpsQuality,
-                        paused: paused,
-                        error: t.error,
-                      ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: Column(
+                      children: [
+                        if (t.guideState != null) ...[
+                          _GuideBanner(state: t.guideState!),
+                          const SizedBox(height: 10),
+                        ],
+                        _GpsPill(
+                          quality: t.gpsQuality,
+                          paused: paused,
+                          error: t.error,
+                        ),
+                      ],
                     ),
                   ),
                 ),
 
-                // Nút về vị trí
-                Positioned(
-                  right: 16,
-                  bottom: 300,
-                  child: FloatingActionButton.small(
-                    heroTag: 'recenter',
-                    backgroundColor: AppColors.surface,
-                    foregroundColor:
-                        _follow ? AppColors.lime : AppColors.textPrimary,
-                    onPressed: _recenter,
-                    child: const Icon(Icons.my_location_rounded),
-                  ),
-                ),
-
-                // Bảng số liệu + nút điều khiển
+                // Nút giọng nói + về vị trí, ngay trên bảng số liệu
                 Align(
                   alignment: Alignment.bottomCenter,
-                  child: _BottomPanel(
-                    elapsed: t.elapsed,
-                    distance: t.distance,
-                    pace: t.currentPace ?? t.avgPace,
-                    paused: paused,
-                    onPause: t.pause,
-                    onResume: t.resume,
-                    onStop: _confirmStop,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 16, bottom: 12),
+                        child: Column(
+                          children: [
+                            FloatingActionButton.small(
+                              heroTag: 'voice',
+                              backgroundColor: AppColors.surface,
+                              foregroundColor: AppState.instance.voiceEnabled
+                                  ? AppColors.lime
+                                  : AppColors.textSecondary,
+                              tooltip: 'Giọng nói',
+                              onPressed: () {
+                                final on = !AppState.instance.voiceEnabled;
+                                AppState.instance.setVoice(enabled: on);
+                                if (on) {
+                                  VoiceService.instance.speak('Đã bật giọng nói.');
+                                } else {
+                                  VoiceService.instance.stop();
+                                }
+                              },
+                              child: Icon(AppState.instance.voiceEnabled
+                                  ? Icons.volume_up_rounded
+                                  : Icons.volume_off_rounded),
+                            ),
+                            const SizedBox(height: 8),
+                            FloatingActionButton.small(
+                              heroTag: 'recenter',
+                              backgroundColor: AppColors.surface,
+                              foregroundColor: _follow
+                                  ? AppColors.lime
+                                  : AppColors.textPrimary,
+                              onPressed: _recenter,
+                              child: const Icon(Icons.my_location_rounded),
+                            ),
+                          ],
+                        ),
+                      ),
+                      _BottomPanel(
+                        guide: t.guideState,
+                        elapsed: t.elapsed,
+                        distance: t.distance,
+                        pace: t.currentPace ?? t.avgPace,
+                        heartRate: t.heartRate,
+                        cadence: t.cadence,
+                        paused: paused,
+                        onPause: t.pause,
+                        onResume: t.resume,
+                        onStop: _confirmStop,
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -211,6 +262,9 @@ class _ActiveRunScreenState extends State<ActiveRunScreen> {
 
 class _BottomPanel extends StatelessWidget {
   const _BottomPanel({
+    this.guide,
+    this.heartRate,
+    this.cadence,
     required this.elapsed,
     required this.distance,
     required this.pace,
@@ -220,6 +274,9 @@ class _BottomPanel extends StatelessWidget {
     required this.onStop,
   });
 
+  final GuideState? guide;
+  final int? heartRate;
+  final int? cadence;
   final Duration elapsed;
   final double distance;
   final double? pace;
@@ -250,7 +307,11 @@ class _BottomPanel extends StatelessWidget {
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+            if (guide != null) ...[
+              _RouteProgress(state: guide!),
+              const SizedBox(height: 16),
+            ],
             Row(
               children: [
                 _Metric(value: Fmt.duration(elapsed), label: 'Thời gian'),
@@ -258,7 +319,11 @@ class _BottomPanel extends StatelessWidget {
                 _Metric(value: Fmt.pace(pace), label: 'Pace /km'),
               ],
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 14),
+            _BodyRow(heartRate: heartRate, cadence: cadence),
+            const SizedBox(height: 12),
+            const MusicPlayerBar(compact: true),
+            const SizedBox(height: 18),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -418,4 +483,164 @@ class _SheetButton extends StatelessWidget {
           child: Text(label),
         ),
       );
+}
+
+/// Thanh tiến độ cung đường: đã đi / tổng, còn lại.
+class _RouteProgress extends StatelessWidget {
+  const _RouteProgress({required this.state});
+  final GuideState state;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          Row(
+            children: [
+              Text(
+                '${Fmt.km(state.progress, decimals: 1)} / ${Fmt.km(state.total, decimals: 1)} km',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const Spacer(),
+              Text(
+                state.finished
+                    ? 'Hoàn thành'
+                    : 'Còn ${Fmt.km(state.remaining, decimals: 1)} km',
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: state.fraction,
+              minHeight: 8,
+              backgroundColor: AppColors.surfaceLight,
+              color: AppColors.lime,
+            ),
+          ),
+        ],
+      );
+}
+
+/// Khung chỉ dẫn phía trên: chỗ rẽ tiếp theo / lệch đường / hoàn thành.
+class _GuideBanner extends StatelessWidget {
+  const _GuideBanner({required this.state});
+  final GuideState state;
+
+  static IconData _icon(TurnDirection d) => switch (d) {
+        TurnDirection.slightLeft => Icons.turn_slight_left_rounded,
+        TurnDirection.left => Icons.turn_left_rounded,
+        TurnDirection.sharpLeft => Icons.turn_sharp_left_rounded,
+        TurnDirection.slightRight => Icons.turn_slight_right_rounded,
+        TurnDirection.right => Icons.turn_right_rounded,
+        TurnDirection.sharpRight => Icons.turn_sharp_right_rounded,
+        TurnDirection.uTurn => Icons.u_turn_left_rounded,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    late final IconData icon;
+    late final String big;
+    late final String small;
+    var bg = AppColors.lime;
+    var fg = AppColors.textOnLime;
+
+    if (state.finished) {
+      icon = Icons.flag_rounded;
+      big = 'Đã tới đích!';
+      small = 'Bạn đã hoàn thành cung đường 🎉';
+    } else if (state.offRoute) {
+      icon = Icons.wrong_location_rounded;
+      big = 'Lệch cung đường';
+      small = 'Cách khoảng ${(state.distanceToRoute / 10).round() * 10} m — '
+          'quay lại đường màu xanh';
+      bg = AppColors.coral;
+      fg = Colors.white;
+    } else if (state.nextTurn != null && state.distanceToTurn != null) {
+      final d = state.distanceToTurn!;
+      icon = _icon(state.nextTurn!.direction);
+      big = d < 1000 ? '${(d / 10).round() * 10} m' : '${Fmt.km(d, decimals: 1)} km';
+      small = state.nextTurn!.direction.text;
+    } else {
+      icon = Icons.straight_rounded;
+      big = '${Fmt.km(state.remaining, decimals: 1)} km';
+      small = 'Đi thẳng tới đích';
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 12, 18, 12),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(color: Colors.black38, blurRadius: 12, offset: Offset(0, 4)),
+        ],
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 44, color: fg),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(big,
+                    style: TextStyle(
+                        fontSize: 26, fontWeight: FontWeight.w800, color: fg)),
+                Text(small,
+                    style: TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w600, color: fg)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Hàng nhịp tim (kèm Zone) và cadence.
+class _BodyRow extends StatelessWidget {
+  const _BodyRow({required this.heartRate, required this.cadence});
+  final int? heartRate;
+  final int? cadence;
+
+  @override
+  Widget build(BuildContext context) {
+    final hr = heartRate;
+    final zone = hr == null ? null : HeartZones.zoneOf(hr);
+    final zoneColor = zone == null ? AppColors.textSecondary : HeartZones.colorOf(zone);
+    return Row(
+      children: [
+        const Icon(Icons.favorite_rounded, color: AppColors.coral, size: 20),
+        const SizedBox(width: 6),
+        Text(hr == null ? '--' : '$hr',
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const Text(' bpm', style: TextStyle(color: AppColors.textSecondary)),
+        const SizedBox(width: 8),
+        if (zone != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: zoneColor.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text('Z$zone · ${HeartZones.names[zone - 1]}',
+                style: TextStyle(
+                    color: zoneColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700)),
+          ),
+        const Spacer(),
+        const Icon(Icons.directions_walk_rounded,
+            color: AppColors.textSecondary, size: 18),
+        const SizedBox(width: 4),
+        Text(cadence == null ? '--' : '$cadence',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        const Text(' spm',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+      ],
+    );
+  }
 }

@@ -8,9 +8,13 @@ class TrackPoint {
     required this.distance,
     required this.segment,
     required this.speed,
+    this.altitude,
   });
 
   final LatLng position;
+
+  /// Độ cao (mét so với mực nước biển) nếu GPS có cung cấp.
+  final double? altitude;
 
   /// Thời gian chạy (không tính lúc tạm dừng) tại điểm này.
   final Duration elapsed;
@@ -26,7 +30,7 @@ class TrackPoint {
   final double speed;
 
   /// Lưu gọn dạng mảng để tiết kiệm dung lượng:
-  /// [vĩ độ, kinh độ, ms, mét, đoạn, tốc độ]
+  /// [vĩ độ, kinh độ, ms, mét, đoạn, tốc độ, (độ cao)]
   List<num> toJson() => [
         double.parse(position.latitude.toStringAsFixed(6)),
         double.parse(position.longitude.toStringAsFixed(6)),
@@ -34,6 +38,7 @@ class TrackPoint {
         double.parse(distance.toStringAsFixed(1)),
         segment,
         double.parse(speed.toStringAsFixed(2)),
+        if (altitude != null) double.parse(altitude!.toStringAsFixed(1)),
       ];
 
   factory TrackPoint.fromJson(List<dynamic> j) => TrackPoint(
@@ -42,6 +47,8 @@ class TrackPoint {
         distance: (j[3] as num).toDouble(),
         segment: (j[4] as num).toInt(),
         speed: (j[5] as num).toDouble(),
+        // dữ liệu cũ (trước khi có độ cao) chỉ có 6 phần tử
+        altitude: j.length > 6 ? (j[6] as num).toDouble() : null,
       );
 }
 
@@ -56,6 +63,9 @@ class RunSession {
     required this.splits,
     required this.calories,
     required this.simulated,
+    this.heartRates = const [],
+    this.hrSimulated = true,
+    this.avgCadence,
   });
 
   final String id;
@@ -73,6 +83,31 @@ class RunSession {
   /// true nếu ghi bằng chế độ demo (GPS giả lập).
   final bool simulated;
 
+  /// Nhịp tim lấy mẫu mỗi [hrInterval] giây.
+  final List<int> heartRates;
+  static const hrInterval = 5;
+
+  /// Nhịp tim là giả lập (chưa có dây đeo ngực).
+  final bool hrSimulated;
+
+  /// Số bước mỗi phút trung bình (null nếu không đo được).
+  final int? avgCadence;
+
+  int? get avgHr => heartRates.isEmpty
+      ? null
+      : (heartRates.reduce((a, b) => a + b) / heartRates.length).round();
+
+  int? get maxHr =>
+      heartRates.isEmpty ? null : heartRates.reduce((a, b) => a > b ? a : b);
+
+  /// Độ dài sải chân trung bình (mét) = quãng đường / tổng số bước.
+  double? get avgStride {
+    final c = avgCadence;
+    if (c == null || c == 0 || duration.inSeconds == 0) return null;
+    final steps = c * duration.inSeconds / 60;
+    return distance / steps;
+  }
+
   String get name => _runName(startTime);
 
   Map<String, dynamic> toJson() => {
@@ -84,6 +119,9 @@ class RunSession {
         'splitsMs': splits.map((d) => d.inMilliseconds).toList(),
         'calories': calories,
         'simulated': simulated,
+        'hr': heartRates,
+        'hrSimulated': hrSimulated,
+        'cadence': avgCadence,
       };
 
   factory RunSession.fromJson(Map<String, dynamic> j) => RunSession(
@@ -99,6 +137,11 @@ class RunSession {
             .toList(),
         calories: (j['calories'] as num).toInt(),
         simulated: j['simulated'] as bool? ?? false,
+        heartRates: (j['hr'] as List? ?? const [])
+            .map((e) => (e as num).toInt())
+            .toList(),
+        hrSimulated: j['hrSimulated'] as bool? ?? true,
+        avgCadence: (j['cadence'] as num?)?.toInt(),
       );
 
   /// Pace trung bình (giây/km)

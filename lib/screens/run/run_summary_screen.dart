@@ -5,10 +5,21 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../models/run_models.dart';
+import '../../app_state.dart';
+import '../../models/saved_route.dart';
+import '../../services/achievements.dart';
+import '../../services/heart_rate.dart';
+import '../../services/voice_service.dart';
+import '../../services/route_store.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/formatters.dart';
 import '../../utils/pace_colors.dart';
 import '../../widgets/run_map.dart';
+import '../../widgets/share_image_sheet.dart';
+import '../challenges/challenges_tab.dart' show MedalIcon;
+import '../onboarding/welcome_screen.dart' show AppLogo;
+import '../routes/route_detail_screen.dart';
+import '../routes/route_widgets.dart';
 
 /// Phân tích sau buổi chạy: lộ trình / heatmap pace, số liệu, pace theo km.
 class RunSummaryScreen extends StatefulWidget {
@@ -25,6 +36,120 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
   late final List<Polyline> _heatLines = _buildHeatLines();
   late final List<Polyline> _routeLines =
       RunMap.routeLines(widget.run.points, color: const Color(0xFF3B82F6));
+
+  @override
+  void initState() {
+    super.initState();
+    // Sau khi chạy xong: chúc mừng huy chương mới (nếu có)
+    WidgetsBinding.instance.addPostFrameCallback((_) => _celebrateMedals());
+  }
+
+  Future<void> _celebrateMedals() async {
+    final fresh = ChallengeService.instance.popNewMedals();
+    if (fresh.isEmpty || !mounted) return;
+    VoiceService.instance.speak(
+        'Chúc mừng! Bạn vừa nhận huy chương ${fresh.first.title}.');
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('🎉 Huy chương mới!', textAlign: TextAlign.center),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final m in fresh) ...[
+              MedalIcon(medal: m, earned: true, size: 90),
+              const SizedBox(height: 10),
+              Text(m.title,
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(m.desc,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.textSecondary)),
+              const SizedBox(height: 16),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tuyệt!', style: TextStyle(color: AppColors.lime)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _shareRun() {
+    final run = widget.run;
+    final positions = run.points.map((p) => p.position).toList();
+    showShareImageSheet(
+      context,
+      title: 'Chia sẻ buổi chạy',
+      fileName: 'runbeat_run_${run.id}.png',
+      text: 'Mình vừa ${run.name.toLowerCase()} ${Fmt.km(run.distance)} km '
+          'trong ${Fmt.duration(run.duration)} '
+          '(pace ${Fmt.pace(run.avgPace)}/km) với RunBeat! 🏃',
+      card: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Container(
+          color: AppColors.background,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 210,
+                child: IgnorePointer(
+                  child: RunMap(
+                    center: positions.isNotEmpty
+                        ? positions.first
+                        : const LatLng(10.7769, 106.7009),
+                    fitPoints: positions,
+                    polylines: _heatLines,
+                    startMarker: positions.isNotEmpty ? positions.first : null,
+                    marker: positions.isNotEmpty ? positions.last : null,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${run.name} · ${Fmt.date(run.startTime)}',
+                            style: const TextStyle(
+                                fontSize: 17, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        const AppLogo(size: 28),
+                        const SizedBox(width: 6),
+                        const Text('RunBeat',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.lime)),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        _Stat(Fmt.km(run.distance), 'Km'),
+                        _Stat(Fmt.duration(run.duration), 'Thời gian'),
+                        _Stat(Fmt.pace(run.avgPace), 'Pace /km'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   /// Tô màu từng đoạn ngắn (4 điểm) theo tốc độ trung bình của đoạn đó.
   List<Polyline> _buildHeatLines() {
@@ -74,6 +199,28 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
     });
   }
 
+  Future<void> _saveAsRoute() async {
+    final result = await showSaveRouteSheet(
+      context,
+      initialName: widget.run.name,
+    );
+    if (result == null || !mounted) return;
+    final route = SavedRoute.fromRun(widget.run, name: result.$1, type: result.$2);
+    RouteStore.instance.add(route);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('Đã lưu cung đường "${route.name}"'),
+      action: SnackBarAction(
+        label: 'Xem',
+        textColor: AppColors.lime,
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => RouteDetailScreen(routeId: route.id)),
+        ),
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final run = widget.run;
@@ -106,6 +253,11 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
                         _CircleIcon(
                           icon: Icons.arrow_back_rounded,
                           onTap: () => Navigator.pop(context),
+                        ),
+                        const SizedBox(width: 10),
+                        _CircleIcon(
+                          icon: Icons.share_rounded,
+                          onTap: _shareRun,
                         ),
                         const Spacer(),
                         _Toggle(
@@ -182,12 +334,30 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.lime,
+                      side: const BorderSide(color: AppColors.lime),
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: _saveAsRoute,
+                    icon: const Icon(Icons.bookmark_add_rounded),
+                    label: const Text('Lưu thành cung đường',
+                        style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                ),
                 const SizedBox(height: 28),
                 const Text('Pace theo km',
                     style:
                         TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 16),
                 _KmPaceBars(paces: run.kmPaces, range: _range),
+                const SizedBox(height: 28),
+                _HeartSection(run: run),
               ],
             ),
           ),
@@ -198,6 +368,162 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
 }
 
 // ======================================================================
+
+/// Nhịp tim (giả lập), thời gian ở từng Zone, cadence, sải chân và gợi ý.
+class _HeartSection extends StatelessWidget {
+  const _HeartSection({required this.run});
+  final RunSession run;
+
+  /// Zone nên chạy nhiều nhất theo mục tiêu người dùng chọn.
+  static (String, String) _advice(RunGoal goal) => switch (goal) {
+        RunGoal.loseWeight =>
+          ('Zone 2', 'Chạy chậm, đều và lâu ở Zone 2 giúp đốt mỡ hiệu quả.'),
+        RunGoal.run5k => (
+            'Zone 3–4',
+            'Xen kẽ chạy Zone 2 với vài đoạn nhanh Zone 4 để cải thiện tốc độ 5K.'
+          ),
+        RunGoal.run10k => (
+            'Zone 2–3',
+            'Phần lớn ở Zone 2–3 để xây sức bền, thêm 1 buổi tempo Zone 4/tuần.'
+          ),
+        RunGoal.stayHealthy =>
+          ('Zone 2', 'Duy trì Zone 2 khoảng 150 phút mỗi tuần là đủ cho sức khỏe.'),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final hr = run.heartRates;
+    final zoneSeconds = List<int>.filled(5, 0);
+    for (final b in hr) {
+      zoneSeconds[HeartZones.zoneOf(b) - 1] += RunSession.hrInterval;
+    }
+    final total = zoneSeconds.fold<int>(0, (a, b) => a + b);
+    var topZone = 0;
+    for (var i = 1; i < 5; i++) {
+      if (zoneSeconds[i] > zoneSeconds[topZone]) topZone = i;
+    }
+    final (zoneAdvice, adviceText) = _advice(AppState.instance.goal);
+    final stride = run.avgStride;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text('Nhịp tim',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(width: 8),
+            if (run.hrSimulated)
+              const Text('(giả lập)',
+                  style: TextStyle(color: AppColors.textSecondary)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (hr.isEmpty)
+          const Text('Chưa có dữ liệu nhịp tim cho buổi chạy này.',
+              style: TextStyle(color: AppColors.textSecondary))
+        else ...[
+          Row(
+            children: [
+              _SmallStat('${run.avgHr}', 'TB (bpm)'),
+              _SmallStat('${run.maxHr}', 'Cao nhất'),
+              _SmallStat(run.avgCadence == null ? '—' : '${run.avgCadence}',
+                  'Cadence (spm)'),
+              _SmallStat(
+                  stride == null
+                      ? '—'
+                      : stride.toStringAsFixed(2).replaceAll('.', ','),
+                  'Sải chân (m)'),
+            ],
+          ),
+          const SizedBox(height: 16),
+          for (var z = 4; z >= 0; z--)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 34,
+                    child: Text('Z${z + 1}',
+                        style: TextStyle(
+                            color: HeartZones.colors[z],
+                            fontWeight: FontWeight.w800)),
+                  ),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: total == 0 ? 0 : zoneSeconds[z] / total,
+                        minHeight: 14,
+                        backgroundColor: AppColors.surfaceLight,
+                        color: HeartZones.colors[z],
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 62,
+                    child: Text(
+                      Fmt.duration(Duration(seconds: zoneSeconds[z])),
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                          color: AppColors.textSecondary, fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.lime.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.lime.withValues(alpha: 0.3)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Buổi này bạn chạy nhiều nhất ở Zone ${topZone + 1} '
+                  '(${HeartZones.names[topZone]}).',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Gợi ý cho mục tiêu "${AppState.instance.goal.label}": '
+                  '$zoneAdvice. $adviceText',
+                  style: const TextStyle(
+                      color: AppColors.textSecondary, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _SmallStat extends StatelessWidget {
+  const _SmallStat(this.value, this.label);
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(value,
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            Text(label,
+                style: const TextStyle(
+                    color: AppColors.textSecondary, fontSize: 12)),
+          ],
+        ),
+      );
+}
 
 /// Khoảng tốc độ (bỏ 5% thấp nhất & cao nhất để tránh nhiễu GPS).
 class _SpeedRange {

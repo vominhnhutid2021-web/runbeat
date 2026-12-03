@@ -7,6 +7,7 @@ import '../../widgets/app_buttons.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/text_input_dialog.dart';
 import '../main/main_shell.dart';
+import 'google_sign_in_flow.dart';
 import 'profile_setup_screen.dart';
 import 'register_screen.dart';
 
@@ -24,7 +25,21 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   bool _hidePassword = true;
   bool _loading = false;
+  bool _googleLoading = false;
   String? _error;
+
+  Future<void> _google() async {
+    setState(() {
+      _googleLoading = true;
+      _error = null;
+    });
+    final err = await continueWithGoogle(context);
+    if (!mounted) return;
+    setState(() {
+      _googleLoading = false;
+      _error = err;
+    });
+  }
 
   @override
   void dispose() {
@@ -94,12 +109,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  void _comingSoon(String provider) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Đăng nhập với $provider sẽ có ở bản sau.')),
-    );
   }
 
   @override
@@ -172,15 +181,11 @@ class _LoginScreenState extends State<LoginScreen> {
               const _OrDivider(),
               const SizedBox(height: 24),
               SecondaryButton(
-                label: 'Tiếp tục với Google',
+                label: _googleLoading
+                    ? 'Đang mở Google...'
+                    : 'Tiếp tục với Google',
                 icon: Icons.g_mobiledata,
-                onPressed: () => _comingSoon('Google'),
-              ),
-              const SizedBox(height: 14),
-              SecondaryButton(
-                label: 'Tiếp tục với Apple',
-                icon: Icons.apple,
-                onPressed: () => _comingSoon('Apple (chỉ có trên iOS)'),
+                onPressed: _loading || _googleLoading ? null : _google,
               ),
               const SizedBox(height: 40),
               Row(

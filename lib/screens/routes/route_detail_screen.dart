@@ -1,0 +1,289 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+
+import '../../models/saved_route.dart';
+import '../../services/route_guide.dart';
+import '../../services/route_store.dart';
+import '../../theme/app_colors.dart';
+import '../../utils/formatters.dart';
+import '../../utils/geo.dart';
+import '../../widgets/app_buttons.dart';
+import '../../widgets/elevation_chart.dart';
+import '../../widgets/run_map.dart';
+import '../run/run_launcher.dart';
+import 'route_widgets.dart';
+import 'share_route_sheet.dart';
+
+/// Chi tiết một cung đường: bản đồ, số liệu, độ cao, chạy theo, chia sẻ.
+class RouteDetailScreen extends StatefulWidget {
+  const RouteDetailScreen({super.key, required this.routeId});
+  final String routeId;
+
+  @override
+  State<RouteDetailScreen> createState() => _RouteDetailScreenState();
+}
+
+class _RouteDetailScreenState extends State<RouteDetailScreen> {
+  bool _demo = false;
+  int _speed = 5;
+  bool _starting = false;
+
+  Future<void> _run(SavedRoute route) async {
+    setState(() => _starting = true);
+    try {
+      await launchRun(context, demo: _demo, speed: _speed, route: route);
+    } finally {
+      if (mounted) setState(() => _starting = false);
+    }
+  }
+
+  Future<void> _edit(SavedRoute route) async {
+    final result = await showSaveRouteSheet(
+      context,
+      title: 'Sửa cung đường',
+      initialName: route.name,
+      initialType: route.type,
+    );
+    if (result == null) return;
+    RouteStore.instance.update(route.copyWith(name: result.$1, type: result.$2));
+  }
+
+  Future<void> _delete(SavedRoute route) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Xóa cung đường?'),
+        content: Text('"${route.name}" sẽ bị xóa khỏi máy và tài khoản.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Hủy',
+                style: TextStyle(color: AppColors.textSecondary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Xóa', style: TextStyle(color: AppColors.coral)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    Navigator.pop(context);
+    RouteStore.instance.remove(route.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: RouteStore.instance,
+      builder: (context, _) {
+        final route = RouteStore.instance.byId(widget.routeId);
+        if (route == null) return const Scaffold(); // vừa bị xóa
+        final guide = RouteGuide(route);
+        final gain = route.elevationGain;
+        final grade = route.avgGrade;
+
+        return Scaffold(
+          body: Column(
+            children: [
+              // ---------- Bản đồ ----------
+              SizedBox(
+                height: MediaQuery.sizeOf(context).height * 0.40,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: RunMap(
+                        center: route.points.first,
+                        fitPoints: route.points,
+                        polylines: [
+                          Polyline(
+                            points: route.points,
+                            color: AppColors.lime,
+                            strokeWidth: 6,
+                          ),
+                        ],
+                        startMarker: route.points.first,
+                        marker: route.isLoop ? null : route.points.last,
+                      ),
+                    ),
+                    SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            _MapButton(
+                              icon: Icons.arrow_back_rounded,
+                              onTap: () => Navigator.pop(context),
+                            ),
+                            const Spacer(),
+                            _MapButton(
+                              icon: Icons.share_rounded,
+                              onTap: () => showShareRouteSheet(context, route),
+                            ),
+                            const SizedBox(width: 10),
+                            PopupMenuButton<String>(
+                              color: AppColors.surface,
+                              onSelected: (v) {
+                                if (v == 'edit') _edit(route);
+                                if (v == 'delete') _delete(route);
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('Đổi tên / loại')),
+                                PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text('Xóa cung đường',
+                                        style:
+                                            TextStyle(color: AppColors.coral))),
+                              ],
+                              child: const _MapButton(icon: Icons.more_vert),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // ---------- Thông tin ----------
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(route.name,
+                              style: const TextStyle(
+                                  fontSize: 24, fontWeight: FontWeight.w800)),
+                        ),
+                        RouteTypeBadge(type: route.type),
+                      ],
+                    ),
+                    if (route.sample) ...[
+                      const SizedBox(height: 4),
+                      const Text('Cung đường mẫu · tọa độ gần đúng',
+                          style: TextStyle(color: AppColors.textSecondary)),
+                    ],
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Row(
+                        children: [
+                          _Stat(Fmt.km(route.distance), 'Km'),
+                          _Stat(gain == null ? '—' : '+${gain.round()}',
+                              'Leo (m)'),
+                          _Stat(
+                              grade == null
+                                  ? '—'
+                                  : '${grade.toStringAsFixed(1).replaceAll('.', ',')}%',
+                              'Độ dốc TB'),
+                          _Stat('${guide.turns.length}', 'Chỗ rẽ'),
+                        ],
+                      ),
+                    ),
+                    if (route.elevations != null &&
+                        route.elevations!.length >= 2) ...[
+                      const SizedBox(height: 20),
+                      const Text('Độ cao',
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 12),
+                      ElevationChart(
+                        elevations: route.elevations!,
+                        distances: Geo.cumulative(route.points),
+                      ),
+                    ] else ...[
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Chưa có dữ liệu độ cao. Lưu cung đường từ một buổi chạy GPS để có độ dốc.',
+                        style: TextStyle(
+                            color: AppColors.textSecondary, fontSize: 13),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    DemoToggle(
+                      enabled: _demo,
+                      speed: _speed,
+                      onEnabled: (v) => setState(() => _demo = v),
+                      onSpeed: (v) => setState(() => _speed = v),
+                    ),
+                  ],
+                ),
+              ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
+                  child: PrimaryButton(
+                    label: _starting
+                        ? 'Đang chuẩn bị...'
+                        : 'Chạy theo cung đường',
+                    uppercase: true,
+                    onPressed: _starting ? null : () => _run(route),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MapButton extends StatelessWidget {
+  const _MapButton({required this.icon, this.onTap});
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final circle = Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.background.withValues(alpha: 0.9),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon),
+    );
+    // onTap == null: nút nằm trong PopupMenuButton, để menu tự xử lý chạm
+    return onTap == null
+        ? circle
+        : GestureDetector(onTap: onTap, child: circle);
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat(this.value, this.label);
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Column(
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value,
+                  style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.lime)),
+            ),
+            const SizedBox(height: 2),
+            Text(label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: AppColors.textSecondary, fontSize: 12)),
+          ],
+        ),
+      );
+}

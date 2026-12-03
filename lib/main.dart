@@ -7,6 +7,8 @@ import 'screens/main/main_shell.dart';
 import 'screens/onboarding/welcome_screen.dart';
 import 'services/auth_service.dart';
 import 'services/cloud_sync.dart';
+import 'services/friends_service.dart';
+import 'services/live_run_notification.dart';
 import 'services/storage_service.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
@@ -20,6 +22,9 @@ Future<void> main() async {
   // Còn phiên đăng nhập cũ → giữ đăng nhập; bật đồng bộ lên mây
   AuthService.restoreSession();
   CloudSync.instance.startListening();
+  FriendsService.instance.startListening();
+  // Thông báo "đang chạy" trên màn hình khóa
+  await LiveRunNotification.init();
 
   // Thanh trạng thái chữ sáng trên nền tối
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(

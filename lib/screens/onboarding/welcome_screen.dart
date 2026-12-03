@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../app_state.dart';
@@ -106,25 +108,88 @@ class WelcomeScreen extends StatelessWidget {
   }
 }
 
-/// Logo RunBeat: ô vuông bo góc xanh chanh với nét gấp khúc.
+/// Logo RunBeat (mẫu G): người chạy màu trắng trong vòng tiến độ xanh chanh,
+/// nền tối bo góc — giống biểu tượng app trên màn hình điện thoại.
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 64});
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppColors.lime,
-        borderRadius: BorderRadius.circular(size * 0.28),
-      ),
-      child: Icon(
-        Icons.show_chart_rounded,
-        color: AppColors.textOnLime,
-        size: size * 0.62,
-      ),
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: const CustomPaint(painter: _LogoPainter()),
+      );
+}
+
+class _LogoPainter extends CustomPainter {
+  const _LogoPainter();
+
+  // Dáng người chạy (toạ độ 0..1, hướng sang phải) — cùng số liệu với icon app
+  static const _limbs = <List<Offset>>[
+    [Offset(0.565, 0.355), Offset(0.455, 0.400), Offset(0.385, 0.485)], // tay sau
+    [Offset(0.495, 0.535), Offset(0.420, 0.690), Offset(0.285, 0.735)], // chân sau
+    [Offset(0.575, 0.325), Offset(0.495, 0.535)], // thân
+    [Offset(0.495, 0.535), Offset(0.625, 0.620), Offset(0.590, 0.790)], // chân trước
+    [Offset(0.565, 0.355), Offset(0.665, 0.445), Offset(0.745, 0.385)], // tay trước
+  ];
+  static const _head = Offset(0.615, 0.205);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final n = size.width;
+    const k = 0.92; // chừa lề trong ô bo góc
+
+    // Nền tối bo góc
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(n * 0.24)),
+      Paint()..color = AppColors.background,
     );
+
+    // Vòng tiến độ: rãnh mờ + cung xanh chanh 3/4 vòng
+    final c = Offset(n / 2, n / 2);
+    final r = n * 0.36 * k;
+    final ringW = n * 0.06 * k;
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..color = AppColors.surfaceLight
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ringW,
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r),
+      -math.pi / 2,
+      math.pi * 1.5,
+      false,
+      Paint()
+        ..color = AppColors.lime
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ringW
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Người chạy màu trắng
+    const s = 0.58 * k;
+    Offset t(Offset p) =>
+        Offset(((p.dx - 0.5) * s + 0.5) * n, ((p.dy - 0.5) * s + 0.5) * n);
+    final limb = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.085 * s * n
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    for (final pts in _limbs) {
+      final path = Path()..moveTo(t(pts.first).dx, t(pts.first).dy);
+      for (final p in pts.skip(1)) {
+        path.lineTo(t(p).dx, t(p).dy);
+      }
+      canvas.drawPath(path, limb);
+    }
+    canvas.drawCircle(t(_head), 0.072 * s * n, Paint()..color = Colors.white);
   }
+
+  @override
+  bool shouldRepaint(covariant _LogoPainter oldDelegate) => false;
 }

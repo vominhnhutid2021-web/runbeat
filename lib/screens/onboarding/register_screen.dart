@@ -5,6 +5,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_text_field.dart';
 import 'login_screen.dart';
+import 'google_sign_in_flow.dart';
 import 'profile_setup_screen.dart';
 
 /// Màn 3: Tạo tài khoản.
@@ -24,6 +25,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _hidePassword = true;
   bool _loading = false;
   String? _error;
+
+  Future<void> _google() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final err = await continueWithGoogle(context);
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _error = err;
+    });
+  }
 
   @override
   void dispose() {
@@ -155,8 +169,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   onPressed: _agreed && !_loading ? _register : null,
                 ),
               ),
+              TextButton.icon(
+                onPressed: _loading ? null : _google,
+                icon: const Icon(Icons.g_mobiledata,
+                    color: AppColors.lime, size: 26),
+                label: const Text('Đăng ký nhanh bằng tài khoản Google',
+                    style: TextStyle(color: AppColors.lime)),
+              ),
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.only(bottom: 16),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

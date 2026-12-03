@@ -1,23 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../../app_state.dart';
+import '../../services/health_log.dart';
 import '../../services/run_history.dart';
 import '../../services/step_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/app_buttons.dart';
+import '../../widgets/avatar_picker.dart';
+import '../../widgets/profile_avatar.dart';
 import '../../widgets/progress_ring.dart';
+import '../health/health_screen.dart';
 import '../steps/steps_screen.dart';
 
 /// Trang chủ: tổng quan hôm nay.
-/// Bước chân và km tháng là dữ liệu thật; điểm Sẵn sàng còn là số mẫu
-/// (sẽ tính từ giấc ngủ + nhịp tim nghỉ khi nối Health Connect).
+/// Điểm Sẵn sàng tính từ nhật ký sức khỏe (giấc ngủ, nhịp tim nghỉ, tải chạy).
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key, required this.onStartRun});
 
   final VoidCallback onStartRun;
 
-  static const _mockReadiness = 78;
 
   String _weekday(DateTime d) {
     const names = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
@@ -30,9 +32,18 @@ class HomeTab extends StatelessWidget {
 
     return SafeArea(
       child: ListenableBuilder(
-        listenable: Listenable.merge(
-            [state, StepService.instance, RunHistory.instance]),
+        listenable: Listenable.merge([
+          state,
+          StepService.instance,
+          RunHistory.instance,
+          HealthLog.instance,
+        ]),
         builder: (context, _) {
+          final readiness = HealthLog.instance.readiness();
+          void openHealth() => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HealthScreen()),
+              );
           final goal = state.dailyStepGoal;
           final steps = StepService.instance.today;
           final progress = steps / goal;
@@ -45,6 +56,11 @@ class HomeTab extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  GestureDetector(
+                    onTap: () => pickAndSaveAvatar(context),
+                    child: ProfileAvatar.me(size: 48),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,12 +131,15 @@ class HomeTab extends StatelessWidget {
               // Hai ô nhỏ: sẵn sàng + quãng đường
               Row(
                 children: [
-                  const Expanded(
-                    child: _StatTile(
-                      label: 'Sẵn sàng',
-                      value: '$_mockReadiness',
-                      unit: '/100',
-                      highlight: true,
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: openHealth,
+                      child: _StatTile(
+                        label: 'Sẵn sàng',
+                        value: readiness.hasData ? '${readiness.score}' : '—',
+                        unit: '/100',
+                        highlight: true,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -135,9 +154,22 @@ class HomeTab extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Khá tốt. Nên chạy nhẹ ở Zone 2. (điểm mẫu)',
-                style: TextStyle(color: AppColors.textSecondary),
+              GestureDetector(
+                onTap: openHealth,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        readiness.hasData
+                            ? '${readiness.label}. ${readiness.advice}'
+                            : 'Nhập giấc ngủ và nhịp tim nghỉ để tính điểm Sẵn sàng.',
+                        style: const TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded,
+                        color: AppColors.textSecondary),
+                  ],
+                ),
               ),
               const SizedBox(height: 28),
               PrimaryButton(
