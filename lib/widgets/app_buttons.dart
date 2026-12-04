@@ -8,19 +8,21 @@ class PrimaryButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
-    this.color = AppColors.lime,
-    this.textColor = AppColors.textOnLime,
+    this.color,
+    this.textColor,
     this.uppercase = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
-  final Color color;
-  final Color textColor;
+  final Color? color;
+  final Color? textColor;
   final bool uppercase;
 
   @override
   Widget build(BuildContext context) {
+    final color = this.color ?? AppColors.lime;
+    final textColor = this.textColor ?? AppColors.textOnLime;
     return SizedBox(
       width: double.infinity,
       height: 58,
@@ -67,7 +69,7 @@ class SecondaryButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           backgroundColor: AppColors.surface,
           foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: AppColors.border),
           shape: const StadiumBorder(),
           textStyle:
               const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),

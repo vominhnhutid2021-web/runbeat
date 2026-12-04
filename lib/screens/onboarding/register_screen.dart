@@ -91,7 +91,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Chỉ mất chưa đến một phút.',
                       style: TextStyle(
                           fontSize: 15, color: AppColors.textSecondary),
@@ -139,7 +139,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               setState(() => _agreed = v ?? false),
                         ),
                         const SizedBox(width: 6),
-                        const Expanded(
+                        Expanded(
                           child: Padding(
                             padding: EdgeInsets.only(top: 10),
                             child: Text(
@@ -171,9 +171,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               TextButton.icon(
                 onPressed: _loading ? null : _google,
-                icon: const Icon(Icons.g_mobiledata,
+                icon: Icon(Icons.g_mobiledata,
                     color: AppColors.lime, size: 26),
-                label: const Text('Đăng ký nhanh bằng tài khoản Google',
+                label: Text('Đăng ký nhanh bằng tài khoản Google',
                     style: TextStyle(color: AppColors.lime)),
               ),
               Padding(
@@ -181,14 +181,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text('Đã có tài khoản? ',
+                    Text('Đã có tài khoản? ',
                         style: TextStyle(color: AppColors.textSecondary)),
                     GestureDetector(
                       onTap: () => Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(builder: (_) => const LoginScreen()),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Đăng nhập',
                         style: TextStyle(
                           color: AppColors.lime,

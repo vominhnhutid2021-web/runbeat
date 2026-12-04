@@ -125,7 +125,7 @@ class _RouteEditorScreenState extends State<RouteEditorScreen> {
             alignment: Alignment.bottomCenter,
             child: Container(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.background,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
@@ -227,7 +227,7 @@ class FlutterMapTapWrapper extends StatelessWidget {
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'com.runbeat.runbeat',
           maxZoom: 19,
-          tileBuilder: darkModeTileBuilder,
+          tileBuilder: AppColors.isDark ? darkModeTileBuilder : null,
         ),
         if (path.length >= 2)
           PolylineLayer(polylines: [
@@ -250,7 +250,7 @@ class FlutterMapTapWrapper extends StatelessWidget {
               ),
           ],
         ),
-        const Align(
+        Align(
           alignment: Alignment.bottomRight,
           child: Padding(
             padding: EdgeInsets.only(right: 4, bottom: 170),

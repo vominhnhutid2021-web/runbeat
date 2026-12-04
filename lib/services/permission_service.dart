@@ -93,12 +93,12 @@ class PermissionService {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Để sau',
+            child: Text('Để sau',
                 style: TextStyle(color: AppColors.textSecondary)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(okText, style: const TextStyle(color: AppColors.lime)),
+            child: Text(okText, style: TextStyle(color: AppColors.lime)),
           ),
         ],
       ),

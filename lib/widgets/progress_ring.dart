@@ -11,7 +11,7 @@ class ProgressRing extends StatelessWidget {
     required this.progress,
     required this.size,
     this.strokeWidth = 22,
-    this.color = AppColors.lime,
+    this.color,
     this.child,
   });
 
@@ -19,7 +19,7 @@ class ProgressRing extends StatelessWidget {
   final double progress;
   final double size;
   final double strokeWidth;
-  final Color color;
+  final Color? color;
   final Widget? child;
 
   @override
@@ -32,7 +32,7 @@ class ProgressRing extends StatelessWidget {
         duration: const Duration(milliseconds: 900),
         curve: Curves.easeOutCubic,
         builder: (context, value, _) => CustomPaint(
-          painter: _RingPainter(value, strokeWidth, color),
+          painter: _RingPainter(value, strokeWidth, color ?? AppColors.lime),
           child: Center(child: child),
         ),
       ),

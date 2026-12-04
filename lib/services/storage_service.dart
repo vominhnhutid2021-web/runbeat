@@ -12,6 +12,7 @@ import 'health_log.dart';
 import 'route_store.dart';
 import 'run_history.dart';
 import 'step_service.dart';
+import 'training_plan.dart';
 
 /// Lưu dữ liệu xuống máy bằng shared_preferences (dạng JSON).
 ///
@@ -26,6 +27,7 @@ class StorageService {
   static const _kRoutes = 'routes_v1';
   static const _kHealth = 'health_v1';
   static const _kChallenges = 'challenges_v1';
+  static const _kPlan = 'plan_v1';
 
   static late SharedPreferences _prefs;
   static final Map<String, Timer> _debounce = {};
@@ -51,6 +53,9 @@ class StorageService {
           .toList());
     });
 
+    _load(_kPlan, (j) =>
+        TrainingPlanService.instance.loadJson(j as Map<String, dynamic>));
+
     // Lần đầu có tính năng huy chương: không chúc mừng dồn các huy chương cũ
     ChallengeService.instance.markAllSeenIfFirstTime();
 
@@ -68,6 +73,8 @@ class StorageService {
         _save(_kChallenges, () => ChallengeService.instance.toJson()));
     HealthLog.instance.addListener(
         () => _save(_kHealth, () => HealthLog.instance.toJson()));
+    TrainingPlanService.instance.addListener(
+        () => _save(_kPlan, () => TrainingPlanService.instance.toJson()));
     RouteStore.instance.addListener(() => _save(_kRoutes,
         () => RouteStore.instance.routes.map((r) => r.toJson()).toList()));
   }

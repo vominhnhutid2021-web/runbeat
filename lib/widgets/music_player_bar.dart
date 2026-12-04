@@ -95,7 +95,7 @@ class _MusicPlayerBarState extends State<MusicPlayerBar>
                         Text(line2,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12, color: AppColors.textSecondary)),
                     ],
                   ),
@@ -144,12 +144,12 @@ class _MusicPlayerBarState extends State<MusicPlayerBar>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Để sau',
+            child: Text('Để sau',
                 style: TextStyle(color: AppColors.textSecondary)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Mở cài đặt',
+            child: Text('Mở cài đặt',
                 style: TextStyle(color: AppColors.lime)),
           ),
         ],

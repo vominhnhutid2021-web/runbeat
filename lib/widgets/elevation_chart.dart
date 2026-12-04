@@ -38,11 +38,11 @@ class ElevationChart extends StatelessWidget {
         Row(
           children: [
             Text('Thấp nhất ${minE.round()} m',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12, color: AppColors.textSecondary)),
             const Spacer(),
             Text('Cao nhất ${maxE.round()} m',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12, color: AppColors.textSecondary)),
           ],
         ),

@@ -179,7 +179,7 @@ class _AvatarSheet extends StatelessWidget {
             const Text('Avatar chibi',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            const Text('Chạm để chọn ngay',
+            Text('Chạm để chọn ngay',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
             const SizedBox(height: 14),
             GridView.builder(
@@ -219,9 +219,9 @@ class _AvatarSheet extends StatelessWidget {
               const SizedBox(height: 12),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.delete_outline_rounded,
+                leading: Icon(Icons.delete_outline_rounded,
                     color: AppColors.coral),
-                title: const Text('Xóa ảnh đại diện',
+                title: Text('Xóa ảnh đại diện',
                     style: TextStyle(color: AppColors.coral)),
                 onTap: () => Navigator.pop(context, 'remove'),
               ),

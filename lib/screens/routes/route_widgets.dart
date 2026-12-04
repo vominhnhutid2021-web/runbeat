@@ -156,7 +156,7 @@ class _SaveRouteSheetState extends State<_SaveRouteSheet> {
                 onSubmitted: (_) => _save(),
               ),
               const SizedBox(height: 20),
-              const Text('Loại cung đường',
+              Text('Loại cung đường',
                   style: TextStyle(color: AppColors.textSecondary)),
               const SizedBox(height: 10),
               Wrap(
@@ -255,7 +255,7 @@ class DemoToggle extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8, right: 10),
               child: Row(
                 children: [
-                  const Text('Tốc độ tua',
+                  Text('Tốc độ tua',
                       style: TextStyle(color: AppColors.textSecondary)),
                   const Spacer(),
                   for (final s in const [1, 5, 10])

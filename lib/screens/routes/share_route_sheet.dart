@@ -153,7 +153,7 @@ class _ShareRouteSheetState extends State<_ShareRouteSheet> {
                                       r.type.label,
                                       if (gain != null) '+${gain.round()} m',
                                     ].join(' · '),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         color: AppColors.textSecondary),
                                   ),
                                 ],
@@ -161,7 +161,7 @@ class _ShareRouteSheetState extends State<_ShareRouteSheet> {
                             ),
                             const AppLogo(size: 36),
                             const SizedBox(width: 8),
-                            const Text('RunBeat',
+                            Text('RunBeat',
                                 style: TextStyle(
                                     fontWeight: FontWeight.w800,
                                     color: AppColors.lime)),
@@ -174,7 +174,7 @@ class _ShareRouteSheetState extends State<_ShareRouteSheet> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text('Chờ bản đồ hiện đầy đủ rồi hãy chia sẻ ảnh.',
+            Text('Chờ bản đồ hiện đầy đủ rồi hãy chia sẻ ảnh.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
             const SizedBox(height: 16),
 
@@ -230,7 +230,7 @@ class _ShareOption extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
           ),
           child: busy
-              ? const Padding(
+              ? Padding(
                   padding: EdgeInsets.all(12),
                   child: CircularProgressIndicator(
                       strokeWidth: 2, color: AppColors.lime),
@@ -239,6 +239,6 @@ class _ShareOption extends StatelessWidget {
         ),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(subtitle,
-            style: const TextStyle(color: AppColors.textSecondary)),
+            style: TextStyle(color: AppColors.textSecondary)),
       );
 }

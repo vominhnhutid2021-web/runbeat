@@ -10,18 +10,18 @@ class MiniLineChart extends StatelessWidget {
     super.key,
     required this.values,
     this.height = 120,
-    this.color = AppColors.lime,
+    this.color,
   });
 
   final List<double?> values;
   final double height;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => SizedBox(
         height: height,
         width: double.infinity,
-        child: CustomPaint(painter: _LinePainter(values, color)),
+        child: CustomPaint(painter: _LinePainter(values, color ?? AppColors.lime)),
       );
 }
 

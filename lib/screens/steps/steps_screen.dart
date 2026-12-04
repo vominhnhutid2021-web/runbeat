@@ -40,8 +40,8 @@ class _StepsScreenState extends State<StepsScreen> {
               context,
               MaterialPageRoute(builder: (_) => const StepGoalScreen()),
             ),
-            icon: const Icon(Icons.flag_rounded, color: AppColors.lime),
-            label: const Text('Mục tiêu',
+            icon: Icon(Icons.flag_rounded, color: AppColors.lime),
+            label: Text('Mục tiêu',
                 style: TextStyle(color: AppColors.lime)),
           ),
           PopupMenuButton<String>(
@@ -140,7 +140,7 @@ class _StepsScreenState extends State<StepsScreen> {
             children: [
               Text(
                 '${_weekdayFull[now.weekday - 1]}, ${Fmt.date(now)}',
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 16),
               if (!s.sensorActive && s.sensorError != null) ...[
@@ -158,7 +158,7 @@ class _StepsScreenState extends State<StepsScreen> {
                   children: [
                     Text(heading,
                         style:
-                            const TextStyle(color: AppColors.textSecondary)),
+                            TextStyle(color: AppColors.textSecondary)),
                     const SizedBox(height: 4),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -168,13 +168,13 @@ class _StepsScreenState extends State<StepsScreen> {
                             style: const TextStyle(
                                 fontSize: 44, fontWeight: FontWeight.w800)),
                         const SizedBox(width: 6),
-                        const Text('bước',
+                        Text('bước',
                             style: TextStyle(color: AppColors.textSecondary)),
                       ],
                     ),
                     Text(sub,
                         style:
-                            const TextStyle(color: AppColors.textSecondary)),
+                            TextStyle(color: AppColors.textSecondary)),
                     const SizedBox(height: 24),
                     SimpleBarChart(
                       values: values,
@@ -222,7 +222,7 @@ class _StepsScreenState extends State<StepsScreen> {
                         ),
                         Text(
                           values.every((v) => v == 0) ? '—' : bestValue,
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: AppColors.lime,
                               fontSize: 16,
                               fontWeight: FontWeight.w700),
@@ -234,7 +234,7 @@ class _StepsScreenState extends State<StepsScreen> {
                       values.every((v) => v == 0)
                           ? 'Chưa có dữ liệu'
                           : bestSub,
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: AppColors.textSecondary),
                     ),
                   ],
                 ),
@@ -274,7 +274,7 @@ class _SensorBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.info_outline_rounded, color: AppColors.zone4),
+              Icon(Icons.info_outline_rounded, color: AppColors.zone4),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(message,
@@ -287,7 +287,7 @@ class _SensorBanner extends StatelessWidget {
             needPermission
                 ? 'Cấp quyền để RunBeat đếm bước cả ngày.'
                 : 'Máy ảo không có cảm biến bước. Bạn có thể tạo dữ liệu mẫu để xem thử.',
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 10),
           Align(
@@ -305,7 +305,7 @@ class _SensorBanner extends StatelessWidget {
               },
               child: Text(
                 needPermission ? 'Cấp quyền' : 'Tạo dữ liệu mẫu',
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.lime, fontWeight: FontWeight.w700),
               ),
             ),
@@ -389,7 +389,7 @@ class _MiniStat extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(color: AppColors.textSecondary)),
+            Text(label, style: TextStyle(color: AppColors.textSecondary)),
             const SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -400,7 +400,7 @@ class _MiniStat extends StatelessWidget {
                         fontSize: 30, fontWeight: FontWeight.w800)),
                 const SizedBox(width: 4),
                 Text(unit,
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                    style: TextStyle(color: AppColors.textSecondary)),
               ],
             ),
           ],

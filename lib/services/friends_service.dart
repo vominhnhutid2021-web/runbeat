@@ -60,6 +60,10 @@ class FriendsService extends ChangeNotifier {
   bool get signedIn => _uid != null;
   int get friendCount => _friendUids.length;
 
+  /// Bạn bè thật (không gồm mình và bạn mẫu) — dùng để mời vào thử thách nhóm.
+  List<LeaderEntry> get friends =>
+      leaderboard.where((e) => !e.isMe && !e.sample).toList();
+
   /// Thứ Hai đầu tuần — dùng làm mã tuần.
   static DateTime weekStart([DateTime? now]) {
     final n = now ?? DateTime.now();

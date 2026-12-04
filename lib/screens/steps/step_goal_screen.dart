@@ -43,7 +43,7 @@ class StepGoalScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => _editGoal(context),
-            child: const Text('Sửa',
+            child: Text('Sửa',
                 style: TextStyle(color: AppColors.textSecondary)),
           ),
         ],
@@ -80,7 +80,7 @@ class StepGoalScreen extends StatelessWidget {
                               fontSize: 48, fontWeight: FontWeight.w800)),
                       Text(
                         '/ ${Fmt.thousands(goal)} bước · ${(progress * 100).round()}%',
-                        style: const TextStyle(color: AppColors.textSecondary),
+                        style: TextStyle(color: AppColors.textSecondary),
                       ),
                     ],
                   ),
@@ -167,7 +167,7 @@ class StepGoalScreen extends StatelessWidget {
                         ),
                         Text(
                           '$reached/${todayIndex + 1} đạt mục tiêu',
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: AppColors.lime,
                               fontWeight: FontWeight.w700),
                         ),
@@ -232,7 +232,7 @@ class _Stat extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(color: AppColors.textSecondary)),
+            Text(label, style: TextStyle(color: AppColors.textSecondary)),
             const SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -248,7 +248,7 @@ class _Stat extends StatelessWidget {
                 if (unit != null) ...[
                   const SizedBox(width: 4),
                   Text(unit!,
-                      style: const TextStyle(color: AppColors.textSecondary)),
+                      style: TextStyle(color: AppColors.textSecondary)),
                 ],
               ],
             ),

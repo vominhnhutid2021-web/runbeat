@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 
 import '../../models/saved_route.dart';
+import '../../services/ghost_runner.dart';
 import '../../services/route_guide.dart';
 import '../../services/route_store.dart';
 import '../../theme/app_colors.dart';
@@ -28,10 +29,14 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
   int _speed = 5;
   bool _starting = false;
 
-  Future<void> _run(SavedRoute route) async {
+  /// Đua với: 'none' | 'last' | 'best'
+  String _ghostMode = 'last';
+
+  Future<void> _run(SavedRoute route, {GhostRunner? ghost}) async {
     setState(() => _starting = true);
     try {
-      await launchRun(context, demo: _demo, speed: _speed, route: route);
+      await launchRun(context,
+          demo: _demo, speed: _speed, route: route, ghost: ghost);
     } finally {
       if (mounted) setState(() => _starting = false);
     }
@@ -58,12 +63,12 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Hủy',
+            child: Text('Hủy',
                 style: TextStyle(color: AppColors.textSecondary)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Xóa', style: TextStyle(color: AppColors.coral)),
+            child: Text('Xóa', style: TextStyle(color: AppColors.coral)),
           ),
         ],
       ),
@@ -81,6 +86,16 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
         final route = RouteStore.instance.byId(widget.routeId);
         if (route == null) return const Scaffold(); // vừa bị xóa
         final guide = RouteGuide(route);
+        // các lần đã chạy trọn cung đường này (tính một lần cho cả 3 chỗ dùng)
+        final onRoute = GhostRunner.runsOn(route);
+        final lastGhost = GhostRunner.last(route, onRoute);
+        final bestGhost = GhostRunner.best(route, onRoute);
+        final runCount = onRoute.length;
+        final ghost = switch (_ghostMode) {
+          'last' => lastGhost,
+          'best' => bestGhost,
+          _ => null,
+        };
         final gain = route.elevationGain;
         final grade = route.avgGrade;
 
@@ -128,7 +143,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                                 if (v == 'edit') _edit(route);
                                 if (v == 'delete') _delete(route);
                               },
-                              itemBuilder: (_) => const [
+                              itemBuilder: (_) => [
                                 PopupMenuItem(
                                     value: 'edit',
                                     child: Text('Đổi tên / loại')),
@@ -165,7 +180,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                     ),
                     if (route.sample) ...[
                       const SizedBox(height: 4),
-                      const Text('Cung đường mẫu · tọa độ gần đúng',
+                      Text('Cung đường mẫu · tọa độ gần đúng',
                           style: TextStyle(color: AppColors.textSecondary)),
                     ],
                     const SizedBox(height: 18),
@@ -202,13 +217,21 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                       ),
                     ] else ...[
                       const SizedBox(height: 10),
-                      const Text(
+                      Text(
                         'Chưa có dữ liệu độ cao. Lưu cung đường từ một buổi chạy GPS để có độ dốc.',
                         style: TextStyle(
                             color: AppColors.textSecondary, fontSize: 13),
                       ),
                     ],
                     const SizedBox(height: 20),
+                    _GhostPicker(
+                      last: lastGhost,
+                      best: bestGhost,
+                      runCount: runCount,
+                      mode: _ghostMode,
+                      onChanged: (m) => setState(() => _ghostMode = m),
+                    ),
+                    const SizedBox(height: 16),
                     DemoToggle(
                       enabled: _demo,
                       speed: _speed,
@@ -227,7 +250,8 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                         ? 'Đang chuẩn bị...'
                         : 'Chạy theo cung đường',
                     uppercase: true,
-                    onPressed: _starting ? null : () => _run(route),
+                    onPressed:
+                        _starting ? null : () => _run(route, ghost: ghost),
                   ),
                 ),
               ),
@@ -273,7 +297,7 @@ class _Stat extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(value,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                       color: AppColors.lime)),
@@ -281,9 +305,114 @@ class _Stat extends StatelessWidget {
             const SizedBox(height: 2),
             Text(label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.textSecondary, fontSize: 12)),
           ],
         ),
       );
+}
+
+/// Chọn lần chạy cũ để đua cùng ("bóng ma").
+class _GhostPicker extends StatelessWidget {
+  const _GhostPicker({
+    required this.last,
+    required this.best,
+    required this.runCount,
+    required this.mode,
+    required this.onChanged,
+  });
+  final GhostRunner? last;
+  final GhostRunner? best;
+  final int runCount;
+  final String mode;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = last;
+    final b = best;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text('👻', style: const TextStyle(fontSize: 20)),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text('Đua với chính mình',
+                    style:
+                        TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              ),
+              if (runCount > 0)
+                Text('Đã chạy $runCount lần',
+                    style: TextStyle(
+                        color: AppColors.textSecondary, fontSize: 12)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (l == null)
+            Text(
+              'Chạy hết cung đường này một lần để mở chế độ đua với chính mình. '
+              'Lần sau app sẽ cho bạn biết đang nhanh hay chậm hơn lần trước bao nhiêu mét.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            )
+          else ...[
+            Text(
+              'Bóng ma chạy lại đúng tốc độ lần cũ. App báo bằng giọng nói '
+              'bạn đang hơn hay kém bao nhiêu mét.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            ),
+            const SizedBox(height: 10),
+            _option('last', 'Lần trước', l.subtitle),
+            if (b != null && b.run.id != l.run.id)
+              _option('best', 'Kỷ lục', b.subtitle)
+            else if (b != null)
+              _option('best', 'Kỷ lục', 'Lần trước cũng là kỷ lục của bạn'),
+            _option('none', 'Không đua', 'Chạy theo cung đường bình thường'),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _option(String value, String title, String sub) {
+    final sel = mode == value;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => onChanged(value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Icon(
+              sel
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              color: sel ? AppColors.lime : AppColors.textSecondary,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(sub,
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

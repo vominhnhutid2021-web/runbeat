@@ -93,7 +93,7 @@ class _ShareImageSheetState extends State<_ShareImageSheet> {
             const SizedBox(height: 16),
             RepaintBoundary(key: _key, child: widget.card),
             const SizedBox(height: 8),
-            const Text('Chờ bản đồ hiện đầy đủ rồi hãy chia sẻ.',
+            Text('Chờ bản đồ hiện đầy đủ rồi hãy chia sẻ.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
             const SizedBox(height: 16),
             SizedBox(
@@ -107,7 +107,7 @@ class _ShareImageSheetState extends State<_ShareImageSheet> {
                 ),
                 onPressed: _busy ? null : _share,
                 icon: _busy
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(

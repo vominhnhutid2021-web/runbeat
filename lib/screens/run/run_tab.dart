@@ -7,6 +7,7 @@ import '../../models/run_models.dart';
 import '../../services/permission_service.dart';
 import '../../services/run_history.dart';
 import '../../services/run_tracker.dart';
+import '../../services/training_plan.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/app_buttons.dart';
@@ -97,6 +98,51 @@ class _RunTabState extends State<RunTab> {
               style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
           const SizedBox(height: 16),
 
+          // Bài hôm nay trong giáo án (nếu có)
+          ListenableBuilder(
+            listenable: TrainingPlanService.instance,
+            builder: (context, _) {
+              final plan = TrainingPlanService.instance;
+              final w = plan.hasPlan ? plan.todayWorkout : null;
+              if (w == null || plan.statusOf(w) != WorkoutStatus.today) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: w.type.color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                        color: w.type.color.withValues(alpha: 0.5)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(w.type.icon, color: w.type.color),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Bài hôm nay: ${w.title}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w800)),
+                            Text(
+                                '${w.type.zone} · chạy đủ 80% là tự đánh dấu xong',
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+
           // Bản đồ xem trước
           ClipRRect(
             borderRadius: BorderRadius.circular(24),
@@ -153,7 +199,7 @@ class _RunTabState extends State<RunTab> {
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -181,7 +227,7 @@ class _RunTabState extends State<RunTab> {
                     padding: const EdgeInsets.only(top: 4, bottom: 8, right: 10),
                     child: Row(
                       children: [
-                        const Text('Tốc độ tua',
+                        Text('Tốc độ tua',
                             style: TextStyle(color: AppColors.textSecondary)),
                         const Spacer(),
                         for (final s in const [1, 5, 10])
@@ -223,7 +269,7 @@ class _RunTabState extends State<RunTab> {
                           fontSize: 18, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 12),
                   if (runs.isEmpty)
-                    const Text(
+                    Text(
                       'Chưa có buổi chạy nào. Bấm Bắt đầu chạy để thử nhé!',
                       style: TextStyle(color: AppColors.textSecondary),
                     ),
@@ -266,7 +312,7 @@ class _RunListItem extends StatelessWidget {
                     color: AppColors.lime.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(Icons.directions_run_rounded,
+                  child: Icon(Icons.directions_run_rounded,
                       color: AppColors.lime),
                 ),
                 const SizedBox(width: 14),
@@ -285,12 +331,12 @@ class _RunListItem extends StatelessWidget {
                         '${Fmt.date(run.startTime)} ${Fmt.time(run.startTime)}'
                         ' · ${Fmt.duration(run.duration)}'
                         ' · ${Fmt.pace(run.avgPace)} /km',
-                        style: const TextStyle(color: AppColors.textSecondary),
+                        style: TextStyle(color: AppColors.textSecondary),
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded,
+                Icon(Icons.chevron_right_rounded,
                     color: AppColors.textSecondary),
               ],
             ),

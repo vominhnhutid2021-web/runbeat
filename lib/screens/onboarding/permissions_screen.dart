@@ -93,7 +93,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Mỗi quyền chỉ dùng cho tính năng\nnêu bên dưới.',
                       style: TextStyle(
                         fontSize: 15,
@@ -182,7 +182,7 @@ class _PermissionCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   item.desc,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textSecondary,
                     height: 1.35,
                   ),
@@ -205,7 +205,7 @@ class _PermissionCard extends StatelessWidget {
                 ),
               ),
               child: busy
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(

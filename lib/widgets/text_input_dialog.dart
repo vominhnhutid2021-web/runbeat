@@ -78,7 +78,7 @@ class _TextInputDialogState extends State<_TextInputDialog> {
         children: [
           if (widget.message != null) ...[
             Text(widget.message!,
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: AppColors.textSecondary)),
             const SizedBox(height: 16),
           ],
           TextField(
@@ -94,13 +94,13 @@ class _TextInputDialogState extends State<_TextInputDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Hủy',
+          child: Text('Hủy',
               style: TextStyle(color: AppColors.textSecondary)),
         ),
         TextButton(
           onPressed: _submit,
           child: Text(widget.confirmText,
-              style: const TextStyle(color: AppColors.lime)),
+              style: TextStyle(color: AppColors.lime)),
         ),
       ],
     );

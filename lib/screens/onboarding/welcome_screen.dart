@@ -59,7 +59,7 @@ class WelcomeScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Bản đồ, nhịp tim và nhạc trong một ứng dụng.',
                 style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
               ),
@@ -90,7 +90,7 @@ class WelcomeScreen extends StatelessWidget {
                           builder: (_) => const ProfileSetupScreen()),
                     );
                   },
-                  child: const Text(
+                  child: Text(
                     'Dùng thử không cần tài khoản',
                     style: TextStyle(
                       fontSize: 15,
@@ -143,7 +143,7 @@ class _LogoPainter extends CustomPainter {
     // Nền tối bo góc
     canvas.drawRRect(
       RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(n * 0.24)),
-      Paint()..color = AppColors.background,
+      Paint()..color = AppColors.brandDark, // logo giữ màu thương hiệu
     );
 
     // Vòng tiến độ: rãnh mờ + cung xanh chanh 3/4 vòng
@@ -154,7 +154,7 @@ class _LogoPainter extends CustomPainter {
       c,
       r,
       Paint()
-        ..color = AppColors.surfaceLight
+        ..color = const Color(0xFF262B35)
         ..style = PaintingStyle.stroke
         ..strokeWidth = ringW,
     );
@@ -164,7 +164,7 @@ class _LogoPainter extends CustomPainter {
       math.pi * 1.5,
       false,
       Paint()
-        ..color = AppColors.lime
+        ..color = AppColors.brandLime
         ..style = PaintingStyle.stroke
         ..strokeWidth = ringW
         ..strokeCap = StrokeCap.round,

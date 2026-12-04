@@ -6,6 +6,7 @@ import '../../utils/formatters.dart';
 import '../../widgets/share_image_sheet.dart';
 import '../onboarding/welcome_screen.dart' show AppLogo;
 import 'friends_view.dart';
+import 'group_challenges.dart';
 
 enum _Section { challenges, medals, friends }
 
@@ -97,7 +98,7 @@ class _StreakCard extends StatelessWidget {
                             fontSize: 24, fontWeight: FontWeight.w800)),
                     Text('Kỷ lục: ${s.bestStreak} ngày',
                         style:
-                            const TextStyle(color: AppColors.textSecondary)),
+                            TextStyle(color: AppColors.textSecondary)),
                   ],
                 ),
               ),
@@ -136,7 +137,7 @@ class _StreakCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Ngày hoạt động: chạy ≥ 1 km hoặc đạt mục tiêu bước chân.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
@@ -242,6 +243,8 @@ class _ChallengesSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Thử thách riêng với bạn bè (Firestore, thời gian thực)
+        const GroupChallengesSection(),
         if (joined.isNotEmpty) ...[
           const Text('Đang tham gia',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
@@ -278,7 +281,7 @@ class _ChallengesSection extends StatelessWidget {
                                 const TextStyle(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 2),
                         Text(c.desc,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: AppColors.textSecondary, fontSize: 13)),
                       ],
                     ),
@@ -352,7 +355,7 @@ class _ProgressCard extends StatelessWidget {
                 ),
               PopupMenuButton<String>(
                 color: AppColors.surface,
-                icon: const Icon(Icons.more_vert,
+                icon: Icon(Icons.more_vert,
                     color: AppColors.textSecondary),
                 onSelected: (_) => ChallengeService.instance.leave(c.id),
                 itemBuilder: (_) => const [
@@ -376,7 +379,7 @@ class _ProgressCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(p.text,
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                    style: TextStyle(color: AppColors.textSecondary)),
               ),
               Text('${(p.fraction * 100).round()}%',
                   style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -505,11 +508,11 @@ class MedalIcon extends StatelessWidget {
             bottom: 0,
             child: Container(
               padding: const EdgeInsets.all(4),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.surfaceLight,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.lock_rounded,
+              child: Icon(Icons.lock_rounded,
                   size: 14, color: AppColors.textSecondary),
             ),
           ),
@@ -537,7 +540,7 @@ Future<void> showMedalDialog(BuildContext context, EarnedMedal m) {
           const SizedBox(height: 6),
           Text(m.def.desc,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary)),
+              style: TextStyle(color: AppColors.textSecondary)),
           const SizedBox(height: 10),
           Text(
             m.earned
@@ -562,13 +565,13 @@ Future<void> showMedalDialog(BuildContext context, EarnedMedal m) {
                 card: _MedalShareCard(medal: m),
               );
             },
-            icon: const Icon(Icons.share_rounded, color: AppColors.lime),
-            label: const Text('Chia sẻ',
+            icon: Icon(Icons.share_rounded, color: AppColors.lime),
+            label: Text('Chia sẻ',
                 style: TextStyle(color: AppColors.lime)),
           ),
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('Đóng',
+          child: Text('Đóng',
               style: TextStyle(color: AppColors.textSecondary)),
         ),
       ],
@@ -602,9 +605,9 @@ class _MedalShareCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(medal.def.desc,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: AppColors.textSecondary)),
             const SizedBox(height: 22),
-            const Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 AppLogo(size: 30),

@@ -72,7 +72,7 @@ class _ActiveRunScreenState extends State<ActiveRunScreen> {
               const SizedBox(height: 8),
               Text(
                 '${Fmt.km(_tracker.distance)} km · ${Fmt.duration(_tracker.elapsed)}',
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 24),
               _SheetButton(
@@ -91,7 +91,7 @@ class _ActiveRunScreenState extends State<ActiveRunScreen> {
               const SizedBox(height: 10),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, 'discard'),
-                child: const Text('Hủy, không lưu',
+                child: Text('Hủy, không lưu',
                     style: TextStyle(color: AppColors.coral)),
               ),
             ],
@@ -162,6 +162,7 @@ class _ActiveRunScreenState extends State<ActiveRunScreen> {
                             color: const Color(0xFF3B82F6)),
                       ],
                       marker: pos,
+                      ghostMarker: t.ghostPosition,
                       startMarker:
                           t.points.isEmpty ? null : t.points.first.position,
                       onMapReady: () {
@@ -180,6 +181,14 @@ class _ActiveRunScreenState extends State<ActiveRunScreen> {
                       children: [
                         if (t.guideState != null) ...[
                           _GuideBanner(state: t.guideState!),
+                          const SizedBox(height: 10),
+                        ],
+                        if (t.ghost != null && t.ghostGap != null) ...[
+                          _GhostBanner(
+                            label: t.ghost!.label,
+                            gap: t.ghostGap!,
+                            gapSec: t.ghostGapSec,
+                          ),
                           const SizedBox(height: 10),
                         ],
                         _GpsPill(
@@ -290,7 +299,7 @@ class _BottomPanel extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -347,7 +356,7 @@ class _BottomPanel extends StatelessWidget {
             ),
             if (paused) ...[
               const SizedBox(height: 12),
-              const Text('Đã tạm dừng',
+              Text('Đã tạm dừng',
                   style: TextStyle(color: AppColors.textSecondary)),
             ],
           ],
@@ -377,7 +386,7 @@ class _Metric extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(label,
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: AppColors.textSecondary)),
           ],
         ),
       );
@@ -504,7 +513,7 @@ class _RouteProgress extends StatelessWidget {
                 state.finished
                     ? 'Hoàn thành'
                     : 'Còn ${Fmt.km(state.remaining, decimals: 1)} km',
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: AppColors.textSecondary),
               ),
             ],
           ),
@@ -613,11 +622,11 @@ class _BodyRow extends StatelessWidget {
     final zoneColor = zone == null ? AppColors.textSecondary : HeartZones.colorOf(zone);
     return Row(
       children: [
-        const Icon(Icons.favorite_rounded, color: AppColors.coral, size: 20),
+        Icon(Icons.favorite_rounded, color: AppColors.coral, size: 20),
         const SizedBox(width: 6),
         Text(hr == null ? '--' : '$hr',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        const Text(' bpm', style: TextStyle(color: AppColors.textSecondary)),
+        Text(' bpm', style: TextStyle(color: AppColors.textSecondary)),
         const SizedBox(width: 8),
         if (zone != null)
           Container(
@@ -633,14 +642,77 @@ class _BodyRow extends StatelessWidget {
                     fontWeight: FontWeight.w700)),
           ),
         const Spacer(),
-        const Icon(Icons.directions_walk_rounded,
+        Icon(Icons.directions_walk_rounded,
             color: AppColors.textSecondary, size: 18),
         const SizedBox(width: 4),
         Text(cadence == null ? '--' : '$cadence',
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        const Text(' spm',
+        Text(' spm',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
       ],
+    );
+  }
+}
+
+/// Dải "đua với chính mình": dẫn trước / bị bỏ lại bao nhiêu mét.
+class _GhostBanner extends StatelessWidget {
+  const _GhostBanner({required this.label, required this.gap, this.gapSec});
+  final String label;
+  final double gap;
+  final double? gapSec;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = (gap.abs() / 5).round() * 5;
+    final even = m < 5;
+    final ahead = gap > 0;
+    final color = even
+        ? AppColors.zone2
+        : (ahead ? AppColors.lime : AppColors.coral);
+    final text = even
+        ? 'Ngang bằng $label'
+        : (ahead ? 'Nhanh hơn $label $m m' : 'Chậm hơn $label $m m');
+    final sec = gapSec;
+    final secText = sec == null || sec.abs() < 1
+        ? null
+        : '${sec > 0 ? '−' : '+'}${Fmt.duration(Duration(seconds: sec.abs().round()))}';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color, width: 1.5),
+        boxShadow: const [
+          BoxShadow(color: Colors.black26, blurRadius: 10, offset: Offset(0, 3)),
+        ],
+      ),
+      child: Row(
+        children: [
+          const Text('👻', style: TextStyle(fontSize: 22)),
+          const SizedBox(width: 10),
+          Icon(
+            even
+                ? Icons.drag_handle_rounded
+                : (ahead
+                    ? Icons.trending_up_rounded
+                    : Icons.trending_down_rounded),
+            color: color,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(text,
+                style: TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.w800, color: color)),
+          ),
+          if (secText != null)
+            Text(secText,
+                style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textSecondary)),
+        ],
+      ),
     );
   }
 }

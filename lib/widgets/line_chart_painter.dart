@@ -7,10 +7,10 @@ import '../theme/app_colors.dart';
 class LineChartPainter extends CustomPainter {
   LineChartPainter({
     required this.points,
-    this.color = AppColors.lime,
+    Color? color,
     this.showGrid = true,
     this.strokeWidth = 8,
-  });
+  }) : color = color ?? AppColors.lime;
 
   final List<Offset> points;
   final Color color;

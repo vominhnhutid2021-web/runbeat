@@ -126,7 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Đăng nhập để đồng bộ lịch sử chạy.',
                 style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
               ),
@@ -158,7 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: _loading ? null : _forgotPassword,
-                  child: const Text(
+                  child: Text(
                     'Quên mật khẩu?',
                     style: TextStyle(
                       color: AppColors.lime,
@@ -191,14 +191,14 @@ class _LoginScreenState extends State<LoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('Chưa có tài khoản? ',
+                  Text('Chưa có tài khoản? ',
                       style: TextStyle(color: AppColors.textSecondary)),
                   GestureDetector(
                     onTap: () => Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(builder: (_) => const RegisterScreen()),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Đăng ký',
                       style: TextStyle(
                         color: AppColors.lime,
@@ -234,7 +234,7 @@ class ErrorBox extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.error_outline_rounded, color: AppColors.coral),
+            Icon(Icons.error_outline_rounded, color: AppColors.coral),
             const SizedBox(width: 10),
             Expanded(child: Text(message)),
           ],
@@ -247,7 +247,7 @@ class _OrDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       children: [
         Expanded(child: Divider(color: AppColors.border)),
         Padding(

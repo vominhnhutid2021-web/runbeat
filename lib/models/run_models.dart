@@ -66,6 +66,9 @@ class RunSession {
     this.heartRates = const [],
     this.hrSimulated = true,
     this.avgCadence,
+    this.routeId,
+    this.ghostDeltaSec,
+    this.ghostLabel,
   });
 
   final String id;
@@ -92,6 +95,16 @@ class RunSession {
 
   /// Số bước mỗi phút trung bình (null nếu không đo được).
   final int? avgCadence;
+
+  /// Cung đường đã chạy theo (null nếu chạy tự do).
+  final String? routeId;
+
+  /// Kết quả đua với chính mình: dương = nhanh hơn bóng ma bao nhiêu giây.
+  /// (gán lúc kết thúc buổi chạy, trước khi lưu)
+  int? ghostDeltaSec;
+
+  /// "lần trước" / "kỷ lục"
+  String? ghostLabel;
 
   int? get avgHr => heartRates.isEmpty
       ? null
@@ -122,6 +135,9 @@ class RunSession {
         'hr': heartRates,
         'hrSimulated': hrSimulated,
         'cadence': avgCadence,
+        if (routeId != null) 'routeId': routeId,
+        if (ghostDeltaSec != null) 'ghostDelta': ghostDeltaSec,
+        if (ghostLabel != null) 'ghostLabel': ghostLabel,
       };
 
   factory RunSession.fromJson(Map<String, dynamic> j) => RunSession(
@@ -142,6 +158,9 @@ class RunSession {
             .toList(),
         hrSimulated: j['hrSimulated'] as bool? ?? true,
         avgCadence: (j['cadence'] as num?)?.toInt(),
+        routeId: j['routeId'] as String?,
+        ghostDeltaSec: (j['ghostDelta'] as num?)?.toInt(),
+        ghostLabel: j['ghostLabel'] as String?,
       );
 
   /// Pace trung bình (giây/km)

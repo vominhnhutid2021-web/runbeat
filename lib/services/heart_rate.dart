@@ -10,7 +10,8 @@ class HeartZones {
   HeartZones._();
 
   static const names = ['Hồi phục', 'Sức bền', 'Aerobic', 'Ngưỡng', 'Tối đa'];
-  static const colors = [
+  /// Getter để đổi theo theme sáng/tối.
+  static List<Color> get colors => [
     AppColors.zone1,
     AppColors.zone2,
     AppColors.zone3,

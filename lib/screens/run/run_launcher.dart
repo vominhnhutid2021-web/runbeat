@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/saved_route.dart';
+import '../../services/ghost_runner.dart';
 import '../../services/permission_service.dart';
 import '../../services/run_tracker.dart';
 import '../../services/voice_service.dart';
@@ -13,13 +14,15 @@ Future<void> launchRun(
   required bool demo,
   int speed = 1,
   SavedRoute? route,
+  GhostRunner? ghost,
 }) async {
   if (!demo) {
     final ok = await PermissionService.ensureLocationReady(context);
     if (!ok) return;
   }
   await VoiceService.instance.init();
-  await RunTracker.instance.start(simulate: demo, simSpeed: speed, route: route);
+  await RunTracker.instance
+      .start(simulate: demo, simSpeed: speed, route: route, ghost: ghost);
   if (!context.mounted) return;
   await Navigator.push(
     context,

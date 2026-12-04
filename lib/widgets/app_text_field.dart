@@ -34,7 +34,7 @@ class AppTextField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 15,
             color: AppColors.textSecondary,
           ),
@@ -47,7 +47,7 @@ class AppTextField extends StatelessWidget {
           validator: validator,
           readOnly: readOnly,
           onTap: onTap,
-          style: const TextStyle(fontSize: 17, color: AppColors.textPrimary),
+          style: TextStyle(fontSize: 17, color: AppColors.textPrimary),
           decoration: InputDecoration(hintText: hint, suffixIcon: suffixIcon),
         ),
       ],

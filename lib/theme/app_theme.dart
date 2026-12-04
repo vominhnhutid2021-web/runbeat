@@ -5,12 +5,15 @@ import 'app_colors.dart';
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get dark {
+  /// Theme dựng từ bảng màu đang dùng ([AppColors.current]).
+  static ThemeData get current {
+    final dark = AppColors.isDark;
+    final scheme = dark ? const ColorScheme.dark() : const ColorScheme.light();
     final base = ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: dark ? Brightness.dark : Brightness.light,
       scaffoldBackgroundColor: AppColors.background,
-      colorScheme: const ColorScheme.dark(
+      colorScheme: scheme.copyWith(
         primary: AppColors.lime,
         onPrimary: AppColors.textOnLime,
         secondary: AppColors.lime,
@@ -25,7 +28,7 @@ class AppTheme {
         bodyColor: AppColors.textPrimary,
         displayColor: AppColors.textPrimary,
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.background,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -34,28 +37,28 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
-        hintStyle: const TextStyle(color: AppColors.textSecondary),
+        hintStyle: TextStyle(color: AppColors.textSecondary),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.lime, width: 1.5),
+          borderSide: BorderSide(color: AppColors.lime, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.coral),
+          borderSide: BorderSide(color: AppColors.coral),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.coral, width: 1.5),
+          borderSide: BorderSide(color: AppColors.coral, width: 1.5),
         ),
       ),
       checkboxTheme: CheckboxThemeData(
@@ -64,8 +67,8 @@ class AppTheme {
               ? AppColors.lime
               : AppColors.surface,
         ),
-        checkColor: const WidgetStatePropertyAll(AppColors.textOnLime),
-        side: const BorderSide(color: AppColors.border),
+        checkColor: WidgetStatePropertyAll(AppColors.textOnLime),
+        side: BorderSide(color: AppColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -88,7 +91,11 @@ class AppTheme {
           ),
         ),
       ),
-      snackBarTheme: const SnackBarThemeData(
+      dialogTheme: DialogThemeData(backgroundColor: AppColors.surface),
+      bottomSheetTheme:
+          BottomSheetThemeData(backgroundColor: AppColors.surface),
+      dividerColor: AppColors.border,
+      snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.surfaceLight,
         contentTextStyle: TextStyle(color: AppColors.textPrimary),
         behavior: SnackBarBehavior.floating,

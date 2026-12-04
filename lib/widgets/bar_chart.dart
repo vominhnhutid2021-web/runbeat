@@ -13,7 +13,7 @@ class SimpleBarChart extends StatelessWidget {
     this.height = 150,
     this.dimFrom,
     this.highlight,
-    this.color = AppColors.lime,
+    this.color,
     this.goalLine,
   });
 
@@ -28,7 +28,8 @@ class SimpleBarChart extends StatelessWidget {
 
   /// Cột được tô nổi bật (ví dụ hôm nay).
   final int? highlight;
-  final Color color;
+  /// null = màu nhấn của theme hiện tại.
+  final Color? color;
 
   /// Vạch mục tiêu (ví dụ 10.000 bước/ngày).
   final int? goalLine;
@@ -119,8 +120,8 @@ class SimpleBarChart extends StatelessWidget {
   Color _barColor(int i) {
     if (dimFrom != null && i >= dimFrom!) return AppColors.limeDark;
     if (highlight != null && i != highlight) {
-      return color.withValues(alpha: 0.55);
+      return (color ?? AppColors.lime).withValues(alpha: 0.55);
     }
-    return color;
+    return color ?? AppColors.lime;
   }
 }

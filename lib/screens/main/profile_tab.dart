@@ -3,6 +3,11 @@ import 'package:flutter/material.dart';
 import '../../app_state.dart';
 import '../../services/auth_service.dart';
 import '../health/health_screen.dart';
+import '../plan/plan_screen.dart';
+import '../recap/recap_screen.dart';
+import '../../services/run_tracker.dart';
+import '../../services/theme_service.dart';
+import 'main_shell.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/avatar_picker.dart';
@@ -43,7 +48,7 @@ class ProfileTab extends StatelessWidget {
                 IconButton(
                   tooltip: 'Chỉnh sửa hồ sơ',
                   onPressed: () => _openEdit(context),
-                  icon: const Icon(Icons.edit_rounded, color: AppColors.lime),
+                  icon: Icon(Icons.edit_rounded, color: AppColors.lime),
                 ),
               ],
             ),
@@ -68,7 +73,7 @@ class ProfileTab extends StatelessWidget {
                             border: Border.all(
                                 color: AppColors.background, width: 2.5),
                           ),
-                          child: const Icon(Icons.photo_camera_rounded,
+                          child: Icon(Icons.photo_camera_rounded,
                               size: 14, color: AppColors.textOnLime),
                         ),
                       ),
@@ -92,11 +97,11 @@ class ProfileTab extends StatelessWidget {
                         s.isGuest
                             ? 'Đang dùng thử — dữ liệu chỉ lưu trên máy'
                             : s.contact,
-                        style: const TextStyle(color: AppColors.textSecondary),
+                        style: TextStyle(color: AppColors.textSecondary),
                       ),
                       if (!s.isGuest) ...[
                         const SizedBox(height: 4),
-                        const Row(
+                        Row(
                           children: [
                             Icon(Icons.cloud_done_rounded,
                                 size: 16, color: AppColors.lime),
@@ -118,7 +123,7 @@ class ProfileTab extends StatelessWidget {
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.lime,
-                  side: const BorderSide(color: AppColors.lime),
+                  side: BorderSide(color: AppColors.lime),
                   shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -140,11 +145,11 @@ class ProfileTab extends StatelessWidget {
             const SizedBox(height: 24),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.monitor_heart_rounded,
+              leading: Icon(Icons.monitor_heart_rounded,
                   color: AppColors.lime),
               title: const Text('Sức khỏe',
                   style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Nhật ký, điểm Sẵn sàng, vùng nhịp tim',
+              subtitle: Text('Nhật ký, điểm Sẵn sàng, vùng nhịp tim',
                   style: TextStyle(color: AppColors.textSecondary)),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.push(
@@ -152,13 +157,42 @@ class ProfileTab extends StatelessWidget {
                 MaterialPageRoute(builder: (_) => const HealthScreen()),
               ),
             ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.event_note_rounded, color: AppColors.lime),
+              title: const Text('Giáo án tập luyện',
+                  style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('Lịch tập theo tuần theo mục tiêu của bạn',
+                  style: TextStyle(color: AppColors.textSecondary)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const PlanScreen()),
+              ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.auto_graph_rounded, color: AppColors.lime),
+              title: const Text('Tổng kết tháng / năm',
+                  style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('Tổng km, kỷ lục, thói quen — xuất ảnh chia sẻ',
+                  style: TextStyle(color: AppColors.textSecondary)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const RecapScreen()),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const _ThemePicker(),
+            const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: AppColors.textOnLime,
               activeTrackColor: AppColors.lime,
               title: const Text('Giọng nói khi chạy',
                   style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Chỉ dẫn rẽ, cảnh báo lệch đường',
+              subtitle: Text('Chỉ dẫn rẽ, cảnh báo lệch đường',
                   style: TextStyle(color: AppColors.textSecondary)),
               value: s.voiceEnabled,
               onChanged: (v) => s.setVoice(enabled: v),
@@ -169,7 +203,7 @@ class ProfileTab extends StatelessWidget {
               activeTrackColor: AppColors.lime,
               title: const Text('Báo mỗi km',
                   style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Đọc quãng đường và pace trung bình',
+              subtitle: Text('Đọc quãng đường và pace trung bình',
                   style: TextStyle(color: AppColors.textSecondary)),
               value: s.kmAnnouncements,
               onChanged: s.voiceEnabled
@@ -192,13 +226,13 @@ class ProfileTab extends StatelessWidget {
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('Hủy',
+                          child: Text('Hủy',
                               style:
                                   TextStyle(color: AppColors.textSecondary)),
                         ),
                         TextButton(
                           onPressed: () => Navigator.pop(ctx, true),
-                          child: const Text('Đăng xuất',
+                          child: Text('Đăng xuất',
                               style: TextStyle(color: AppColors.coral)),
                         ),
                       ],
@@ -234,16 +268,95 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: AppColors.border)),
         ),
         child: Row(
           children: [
             Expanded(
                 child: Text(label,
-                    style: const TextStyle(color: AppColors.textSecondary))),
+                    style: TextStyle(color: AppColors.textSecondary))),
             Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
           ],
         ),
       );
+}
+
+/// Chọn giao diện Tối / Sáng / Theo máy.
+class _ThemePicker extends StatelessWidget {
+  const _ThemePicker();
+
+  void _select(BuildContext context, AppThemeMode m) {
+    if (RunTracker.instance.isActive) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Hãy kết thúc buổi chạy trước khi đổi giao diện.')));
+      return;
+    }
+    // App sẽ được dựng lại với màu mới → mở lại tab Hồ sơ
+    final before = ThemeService.instance.generation;
+    MainShell.restoreIndex = 4;
+    ThemeService.instance.setMode(m);
+    // Màu không đổi (ví dụ chọn "Theo máy" khi máy đang tối) → không dựng lại
+    if (ThemeService.instance.generation == before) {
+      MainShell.restoreIndex = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: ThemeService.instance,
+        builder: (context, _) => _buildPicker(context),
+      );
+
+  Widget _buildPicker(BuildContext context) {
+    final current = ThemeService.instance.mode;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Giao diện',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            for (final m in AppThemeMode.values) ...[
+              if (m != AppThemeMode.values.first) const SizedBox(width: 8),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => _select(context, m),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                      color: m == current ? AppColors.lime : AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                          color:
+                              m == current ? AppColors.lime : AppColors.border),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(m.icon,
+                            color: m == current
+                                ? AppColors.textOnLime
+                                : AppColors.textPrimary),
+                        const SizedBox(height: 4),
+                        Text(m.label,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              color: m == current
+                                  ? AppColors.textOnLime
+                                  : AppColors.textPrimary,
+                            )),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
 }

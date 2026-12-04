@@ -15,6 +15,7 @@ class RunMap extends StatelessWidget {
     this.polylines = const [],
     this.marker,
     this.startMarker,
+    this.ghostMarker,
     this.fitPoints,
     this.onMapReady,
     this.interactive = true,
@@ -30,6 +31,9 @@ class RunMap extends StatelessWidget {
 
   /// Chấm điểm xuất phát (xanh lá).
   final LatLng? startMarker;
+
+  /// Vị trí "bóng ma" khi đua với chính mình.
+  final LatLng? ghostMarker;
 
   /// Nếu có, bản đồ tự thu phóng để thấy hết các điểm này.
   final List<LatLng>? fitPoints;
@@ -65,7 +69,7 @@ class RunMap extends StatelessWidget {
           userAgentPackageName: 'com.runbeat.runbeat',
           maxZoom: 19,
           // Đảo màu bản đồ sáng thành tối cho hợp giao diện RunBeat
-          tileBuilder: darkModeTileBuilder,
+          tileBuilder: AppColors.isDark ? darkModeTileBuilder : null,
         ),
         PolylineLayer(polylines: polylines),
         MarkerLayer(
@@ -77,6 +81,13 @@ class RunMap extends StatelessWidget {
                 height: 18,
                 child: const _Dot(color: Color(0xFF22C55E), halo: false),
               ),
+            if (ghostMarker != null)
+              Marker(
+                point: ghostMarker!,
+                width: 34,
+                height: 34,
+                child: const _GhostDot(),
+              ),
             if (marker != null)
               Marker(
                 point: marker!,
@@ -86,7 +97,7 @@ class RunMap extends StatelessWidget {
               ),
           ],
         ),
-        const Align(
+        Align(
           alignment: Alignment.bottomRight,
           child: Padding(
             padding: EdgeInsets.all(4),
@@ -103,9 +114,10 @@ class RunMap extends StatelessWidget {
   /// Tạo đường lộ trình một màu, tách theo đoạn (mỗi lần tạm dừng là một đoạn).
   static List<Polyline> routeLines(
     List<TrackPoint> points, {
-    Color color = AppColors.lime,
+    Color? color,
     double width = 6,
   }) {
+    color ??= AppColors.lime;
     final lines = <Polyline>[];
     var current = <LatLng>[];
     int? seg;
@@ -152,4 +164,20 @@ class _Dot extends StatelessWidget {
       child: dot,
     );
   }
+}
+
+/// Bóng ma: vòng tròn trắng mờ có biểu tượng 👻.
+class _GhostDot extends StatelessWidget {
+  const _GhostDot();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.75),
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFF8B5CF6), width: 2),
+        ),
+        alignment: Alignment.center,
+        child: const Text('👻', style: TextStyle(fontSize: 17)),
+      );
 }

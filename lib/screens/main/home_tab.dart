@@ -4,6 +4,7 @@ import '../../app_state.dart';
 import '../../services/health_log.dart';
 import '../../services/run_history.dart';
 import '../../services/step_service.dart';
+import '../../services/training_plan.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/app_buttons.dart';
@@ -11,6 +12,8 @@ import '../../widgets/avatar_picker.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/progress_ring.dart';
 import '../health/health_screen.dart';
+import '../plan/plan_screen.dart';
+import '../recap/recap_screen.dart';
 import '../steps/steps_screen.dart';
 
 /// Trang chủ: tổng quan hôm nay.
@@ -37,6 +40,7 @@ class HomeTab extends StatelessWidget {
           StepService.instance,
           RunHistory.instance,
           HealthLog.instance,
+          TrainingPlanService.instance,
         ]),
         builder: (context, _) {
           final readiness = HealthLog.instance.readiness();
@@ -70,7 +74,7 @@ class HomeTab extends StatelessWidget {
                                 fontSize: 26, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         Text(_weekday(DateTime.now()),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: AppColors.textSecondary)),
                       ],
                     ),
@@ -89,7 +93,7 @@ class HomeTab extends StatelessWidget {
                 child: _Card(
                 child: Column(
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Expanded(
                           child: Text('Bước chân hôm nay',
@@ -115,7 +119,7 @@ class HomeTab extends StatelessWidget {
                                   fontSize: 40, fontWeight: FontWeight.w800)),
                           Text(
                             '/ ${Fmt.thousands(goal)} · ${(progress * 100).round()}%',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: AppColors.textSecondary),
                           ),
                         ],
@@ -144,11 +148,18 @@ class HomeTab extends StatelessWidget {
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: _StatTile(
-                      label: 'Chạy tháng này',
-                      value: Fmt.km(RunHistory.instance.distanceThisMonth,
-                          decimals: 1),
-                      unit: 'km',
+                    // Chạm → mở Tổng kết tháng
+                    child: GestureDetector(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const RecapScreen()),
+                      ),
+                      child: _StatTile(
+                        label: 'Chạy tháng này ›',
+                        value: Fmt.km(RunHistory.instance.distanceThisMonth,
+                            decimals: 1),
+                        unit: 'km',
+                      ),
                     ),
                   ),
                 ],
@@ -163,15 +174,17 @@ class HomeTab extends StatelessWidget {
                         readiness.hasData
                             ? '${readiness.label}. ${readiness.advice}'
                             : 'Nhập giấc ngủ và nhịp tim nghỉ để tính điểm Sẵn sàng.',
-                        style: const TextStyle(color: AppColors.textSecondary),
+                        style: TextStyle(color: AppColors.textSecondary),
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded,
+                    Icon(Icons.chevron_right_rounded,
                         color: AppColors.textSecondary),
                   ],
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 16),
+              const _PlanCard(),
+              const SizedBox(height: 24),
               PrimaryButton(
                 label: 'Bắt đầu chạy',
                 uppercase: true,
@@ -219,7 +232,7 @@ class _StatTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.textSecondary)),
+          Text(label, style: TextStyle(color: AppColors.textSecondary)),
           const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -233,7 +246,7 @@ class _StatTile extends StatelessWidget {
                   )),
               const SizedBox(width: 4),
               Text(unit,
-                  style: const TextStyle(color: AppColors.textSecondary)),
+                  style: TextStyle(color: AppColors.textSecondary)),
             ],
           ),
         ],
@@ -254,9 +267,106 @@ class _Chip extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(text,
-            style: const TextStyle(
+            style: TextStyle(
                 color: AppColors.lime,
                 fontSize: 12,
                 fontWeight: FontWeight.w600)),
       );
+}
+
+/// Thẻ giáo án trên trang chủ: bài hôm nay hoặc lời mời tạo giáo án.
+class _PlanCard extends StatelessWidget {
+  const _PlanCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = TrainingPlanService.instance;
+    String title;
+    String sub;
+    IconData icon = Icons.event_note_rounded;
+    Color color = AppColors.lime;
+
+    if (!plan.hasPlan) {
+      title = 'Tạo giáo án tập luyện';
+      sub = 'Lịch tập theo tuần cho mục tiêu "${AppState.instance.goal.label}"';
+    } else if (plan.finished) {
+      title = 'Đã hoàn thành giáo án 🎉';
+      sub = 'Chạm để chọn mục tiêu tiếp theo';
+    } else {
+      final w = plan.todayWorkout;
+      final st = w == null ? null : plan.statusOf(w);
+      if (w == null) {
+        final next = plan.nextWorkout;
+        title = 'Hôm nay nghỉ ngơi 😌';
+        sub = next == null ? 'Giáo án tuần này đã xong' : 'Tiếp theo: ${next.title}';
+      } else {
+        icon = w.type.icon;
+        color = w.type.color;
+        title = 'Hôm nay: ${w.title}';
+        sub = switch (st) {
+          WorkoutStatus.done => '✓ Đã hoàn thành — tuyệt vời!',
+          WorkoutStatus.rest => 'Nghỉ hồi phục theo điểm Sẵn sàng',
+          WorkoutStatus.skipped => 'Đã bỏ qua',
+          _ => plan.tipFor(w)?.text ?? '${w.type.zone} · Tuần ${w.week + 1}/${plan.totalWeeks}',
+        };
+      }
+    }
+
+    return GestureDetector(
+      onTap: () => Navigator.push(
+          context, MaterialPageRoute(builder: (_) => const PlanScreen())),
+      child: _Card(
+        child: Row(
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('GIÁO ÁN',
+                      style: TextStyle(
+                          fontSize: 11,
+                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(title,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(sub,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 13, color: AppColors.textSecondary)),
+                  if (plan.hasPlan && !plan.finished) ...[
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: plan.progress,
+                        minHeight: 6,
+                        backgroundColor: AppColors.surfaceLight,
+                        valueColor: AlwaysStoppedAnimation(AppColors.lime),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
 }

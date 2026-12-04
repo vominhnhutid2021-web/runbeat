@@ -65,7 +65,7 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
                       fontSize: 18, fontWeight: FontWeight.w800)),
               Text(m.desc,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary)),
+                  style: TextStyle(color: AppColors.textSecondary)),
               const SizedBox(height: 16),
             ],
           ],
@@ -73,7 +73,7 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Tuyệt!', style: TextStyle(color: AppColors.lime)),
+            child: Text('Tuyệt!', style: TextStyle(color: AppColors.lime)),
           ),
         ],
       ),
@@ -127,7 +127,7 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
                         ),
                         const AppLogo(size: 28),
                         const SizedBox(width: 6),
-                        const Text('RunBeat',
+                        Text('RunBeat',
                             style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.lime)),
@@ -293,8 +293,14 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
                   '${Fmt.date(run.startTime)}/${run.startTime.year} · '
                   '${Fmt.time(run.startTime)}'
                   '${run.simulated ? ' · ghi bằng chế độ demo' : ''}',
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
+                if (run.ghostDeltaSec != null) ...[
+                  const SizedBox(height: 16),
+                  _GhostResult(
+                      delta: run.ghostDeltaSec!,
+                      label: run.ghostLabel ?? 'lần trước'),
+                ],
                 const SizedBox(height: 20),
                 Container(
                   padding: const EdgeInsets.all(20),
@@ -341,7 +347,7 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.lime,
-                      side: const BorderSide(color: AppColors.lime),
+                      side: BorderSide(color: AppColors.lime),
                       shape: const StadiumBorder(),
                     ),
                     onPressed: _saveAsRoute,
@@ -414,13 +420,13 @@ class _HeartSection extends StatelessWidget {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(width: 8),
             if (run.hrSimulated)
-              const Text('(giả lập)',
+              Text('(giả lập)',
                   style: TextStyle(color: AppColors.textSecondary)),
           ],
         ),
         const SizedBox(height: 12),
         if (hr.isEmpty)
-          const Text('Chưa có dữ liệu nhịp tim cho buổi chạy này.',
+          Text('Chưa có dữ liệu nhịp tim cho buổi chạy này.',
               style: TextStyle(color: AppColors.textSecondary))
         else ...[
           Row(
@@ -465,7 +471,7 @@ class _HeartSection extends StatelessWidget {
                     child: Text(
                       Fmt.duration(Duration(seconds: zoneSeconds[z])),
                       textAlign: TextAlign.right,
-                      style: const TextStyle(
+                      style: TextStyle(
                           color: AppColors.textSecondary, fontSize: 13),
                     ),
                   ),
@@ -492,7 +498,7 @@ class _HeartSection extends StatelessWidget {
                 Text(
                   'Gợi ý cho mục tiêu "${AppState.instance.goal.label}": '
                   '$zoneAdvice. $adviceText',
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppColors.textSecondary, height: 1.4),
                 ),
               ],
@@ -518,7 +524,7 @@ class _SmallStat extends StatelessWidget {
                 style:
                     const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             Text(label,
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.textSecondary, fontSize: 12)),
           ],
         ),
@@ -553,7 +559,7 @@ class _KmPaceBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (paces.isEmpty) {
-      return const Text(
+      return Text(
         'Chạy trên 100 m để xem pace theo km.',
         style: TextStyle(color: AppColors.textSecondary),
       );
@@ -602,7 +608,7 @@ class _KmPaceBars extends StatelessWidget {
                       paces[i].partialKm == null
                           ? paces[i].label
                           : '${Fmt.km(paces[i].partialKm! * 1000, decimals: 1)}km',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12, color: AppColors.textSecondary),
                     ),
                   ],
@@ -643,11 +649,11 @@ class _Legend extends StatelessWidget {
               child: Row(
                 children: [
                   Text(Fmt.pace(range.slowPace),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11, color: AppColors.textSecondary)),
                   const Spacer(),
                   Text('${Fmt.pace(range.fastPace)} /km',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11, color: AppColors.textSecondary)),
                 ],
               ),
@@ -742,9 +748,63 @@ class _Stat extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(label,
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.textSecondary, fontSize: 13)),
           ],
         ),
       );
+}
+
+/// Kết quả đua với chính mình trên cung đường.
+class _GhostResult extends StatelessWidget {
+  const _GhostResult({required this.delta, required this.label});
+
+  /// Dương = nhanh hơn bao nhiêu giây.
+  final int delta;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final faster = delta > 0;
+    final color = delta == 0
+        ? AppColors.zone2
+        : (faster ? AppColors.lime : AppColors.coral);
+    final t = Fmt.duration(Duration(seconds: delta.abs()));
+    final title = delta == 0
+        ? 'Bằng đúng $label!'
+        : faster
+            ? 'Nhanh hơn $label $t'
+            : 'Chậm hơn $label $t';
+    final sub = faster
+        ? (label == 'kỷ lục' ? 'Kỷ lục mới trên cung đường này! 🏆' : 'Bạn đã vượt qua chính mình 💪')
+        : 'Lần sau bám sát bóng ma hơn nhé!';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        children: [
+          const Text('👻', style: TextStyle(fontSize: 30)),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: color)),
+                const SizedBox(height: 2),
+                Text(sub, style: TextStyle(color: AppColors.textSecondary)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

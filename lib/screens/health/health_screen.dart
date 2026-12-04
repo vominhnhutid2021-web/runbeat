@@ -111,13 +111,13 @@ class HealthScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Sẵn sàng hôm nay',
+                              Text('Sẵn sàng hôm nay',
                                   style: TextStyle(
                                       color: AppColors.textSecondary)),
                               const SizedBox(height: 4),
                               Text(
                                 r.hasData ? r.label : 'Chưa đủ dữ liệu',
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 22,
                                     fontWeight: FontWeight.w800,
                                     color: AppColors.lime),
@@ -128,7 +128,7 @@ class HealthScreen extends StatelessWidget {
                                     ? r.advice
                                     : 'Nhập giấc ngủ đêm qua và nhịp tim nghỉ '
                                         'sáng nay để tính điểm.',
-                                style: const TextStyle(
+                                style: TextStyle(
                                     color: AppColors.textSecondary,
                                     height: 1.35),
                               ),
@@ -168,7 +168,7 @@ class HealthScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Thông tin chỉ để tham khảo, không phải chẩn đoán y tế.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
@@ -305,7 +305,7 @@ class HealthScreen extends StatelessWidget {
               Text(
                 'Nhịp tối đa ước tính ${HeartZones.maxHr} bpm '
                 '(220 − tuổi${app.age == null ? ', chưa nhập ngày sinh' : ''})',
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
               for (var z = 5; z >= 1; z--)
@@ -338,7 +338,7 @@ class HealthScreen extends StatelessWidget {
                   border: Border.all(color: AppColors.border),
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.sync_rounded, color: AppColors.textSecondary),
                     SizedBox(width: 12),
@@ -400,14 +400,14 @@ class _Factor extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label,
-              style: const TextStyle(
+              style: TextStyle(
                   color: AppColors.textSecondary, fontSize: 12)),
           const SizedBox(height: 4),
           Text(value,
               style: TextStyle(fontWeight: FontWeight.w800, color: color)),
           if (sub != null)
             Text(sub!,
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.textSecondary, fontSize: 11)),
         ],
       ),
@@ -451,10 +451,10 @@ class _LogTile extends StatelessWidget {
                       child: Text(label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: AppColors.textSecondary, fontSize: 13)),
                     ),
-                    const Icon(Icons.edit_rounded,
+                    Icon(Icons.edit_rounded,
                         size: 14, color: AppColors.textSecondary),
                   ],
                 ),
@@ -470,14 +470,14 @@ class _LogTile extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 5),
                       child: Text(unit,
                           style:
-                              const TextStyle(color: AppColors.textSecondary)),
+                              TextStyle(color: AppColors.textSecondary)),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(sub,
                     maxLines: 2,
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.textSecondary, fontSize: 12)),
               ],
             ),
@@ -508,7 +508,7 @@ class _WaterTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.water_drop_rounded,
                     size: 18, color: Color(0xFF38BDF8)),
@@ -534,7 +534,7 @@ class _WaterTile extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text('Mục tiêu ${Fmt.thousands(goal)} ml',
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.textSecondary, fontSize: 12)),
             const SizedBox(height: 6),
             Row(

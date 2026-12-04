@@ -160,13 +160,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Ở lại',
+            child: Text('Ở lại',
                 style: TextStyle(color: AppColors.textSecondary)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child:
-                const Text('Bỏ thay đổi', style: TextStyle(color: AppColors.coral)),
+                Text('Bỏ thay đổi', style: TextStyle(color: AppColors.coral)),
           ),
         ],
       ),
@@ -220,7 +220,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             border: Border.all(
                                 color: AppColors.background, width: 3),
                           ),
-                          child: const Icon(Icons.photo_camera_rounded,
+                          child: Icon(Icons.photo_camera_rounded,
                               size: 18, color: AppColors.textOnLime),
                         ),
                       ),
@@ -232,7 +232,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               Center(
                 child: TextButton(
                   onPressed: _showAvatarOptions,
-                  child: const Text('Đổi ảnh đại diện',
+                  child: Text('Đổi ảnh đại diện',
                       style: TextStyle(color: AppColors.lime)),
                 ),
               ),
@@ -252,7 +252,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     : 'Số điện thoại',
                 controller: _email,
                 readOnly: true,
-                suffixIcon: const Icon(Icons.lock_outline_rounded,
+                suffixIcon: Icon(Icons.lock_outline_rounded,
                     color: AppColors.textSecondary, size: 18),
               ),
               const SizedBox(height: 18),
@@ -285,13 +285,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 controller: _birth,
                 readOnly: true,
                 onTap: _pickBirthDate,
-                suffixIcon: const Icon(Icons.calendar_today_outlined,
+                suffixIcon: Icon(Icons.calendar_today_outlined,
                     color: AppColors.textSecondary, size: 20),
               ),
               const SizedBox(height: 24),
 
               // ---------- Mục tiêu ----------
-              const Text('Mục tiêu chạy',
+              Text('Mục tiêu chạy',
                   style: TextStyle(color: AppColors.textSecondary)),
               const SizedBox(height: 10),
               Wrap(
@@ -310,7 +310,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ],
               ),
               const SizedBox(height: 24),
-              const Text('Mục tiêu bước mỗi ngày',
+              Text('Mục tiêu bước mỗi ngày',
                   style: TextStyle(color: AppColors.textSecondary)),
               const SizedBox(height: 10),
               Wrap(
@@ -348,11 +348,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Tài khoản số điện thoại không có mật khẩu → ẩn mục này
               if (AuthService.isSignedIn && AuthService.hasPassword) ...[
                 const SizedBox(height: 28),
-                const Divider(color: AppColors.border),
+                Divider(color: AppColors.border),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading:
-                      const Icon(Icons.key_rounded, color: AppColors.lime),
+                      Icon(Icons.key_rounded, color: AppColors.lime),
                   title: const Text('Đổi mật khẩu',
                       style: TextStyle(fontWeight: FontWeight.w700)),
                   trailing: const Icon(Icons.chevron_right_rounded),
@@ -394,7 +394,7 @@ class _NumberField extends StatelessWidget {
         children: [
           Text(label,
               style:
-                  const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+                  TextStyle(fontSize: 15, color: AppColors.textSecondary)),
           const SizedBox(height: 10),
           TextFormField(
             controller: controller,

@@ -12,6 +12,7 @@ import 'achievements.dart';
 import 'health_log.dart';
 import 'route_store.dart';
 import 'run_history.dart';
+import 'training_plan.dart';
 
 /// Đồng bộ hồ sơ và lịch sử chạy lên Cloud Firestore.
 ///
@@ -37,6 +38,8 @@ class CloudSync {
   Timer? _profileDebounce;
   Timer? _healthDebounce;
   Timer? _challengeDebounce;
+  Timer? _planDebounce;
+  String? _lastPlanJson;
   String? _lastChallengesJson; // tránh tải lên khi không có gì thay đổi
   bool _applyingRemote = false;
   bool _listening = false;
@@ -61,6 +64,7 @@ class CloudSync {
     RouteStore.instance.addListener(_syncRoutes);
     HealthLog.instance.addListener(_onHealthChanged);
     ChallengeService.instance.addListener(_onChallengesChanged);
+    TrainingPlanService.instance.addListener(_onPlanChanged);
   }
 
   // ======================= Đăng nhập / đăng xuất =======================
@@ -106,6 +110,16 @@ class CloudSync {
         _applyingRemote = false;
       }
       await _uploadChallenges(uid);
+      // Giáo án: trên mây có thì lấy trên mây, không thì đẩy bản trên máy lên
+      if (remote != null &&
+          remote['plan'] is Map<String, dynamic> &&
+          (remote['plan'] as Map).isNotEmpty) {
+        _applyingRemote = true;
+        TrainingPlanService.instance
+            .loadJson(remote['plan'] as Map<String, dynamic>);
+        _applyingRemote = false;
+      }
+      await _uploadPlan(uid);
 
       // 2) Lịch sử chạy
       final runsSnap = await _runsCol(uid).get();
@@ -163,7 +177,10 @@ class CloudSync {
     _applyingRemote = true;
     HealthLog.instance.clear();
     ChallengeService.instance.clear();
+    TrainingPlanService.instance.clear();
     _applyingRemote = false;
+    _planDebounce?.cancel();
+    _lastPlanJson = null;
     _healthDebounce?.cancel();
     _challengeDebounce?.cancel();
     _lastChallengesJson = null;
@@ -201,6 +218,27 @@ class CloudSync {
     _challengeDebounce?.cancel();
     _challengeDebounce =
         Timer(const Duration(seconds: 3), () => _uploadChallenges(uid));
+  }
+
+  void _onPlanChanged() {
+    if (_applyingRemote) return;
+    final uid = _uid;
+    if (uid == null) return;
+    _planDebounce?.cancel();
+    _planDebounce = Timer(const Duration(seconds: 3), () => _uploadPlan(uid));
+  }
+
+  Future<void> _uploadPlan(String uid) async {
+    final data = TrainingPlanService.instance.toJson();
+    final json = jsonEncode(data);
+    if (json == _lastPlanJson) return;
+    _lastPlanJson = json;
+    try {
+      await _userDoc(uid).set({'plan': data}, SetOptions(mergeFields: ['plan']));
+    } catch (e) {
+      _lastPlanJson = null;
+      debugPrint('Không tải lên được giáo án: $e');
+    }
   }
 
   Future<void> _uploadChallenges(String uid) async {

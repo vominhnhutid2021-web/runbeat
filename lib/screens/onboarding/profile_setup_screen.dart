@@ -101,7 +101,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                           TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Dùng để tính calo và vùng nhịp tim\nchính xác hơn.',
                       style: TextStyle(
                         fontSize: 15,
@@ -142,14 +142,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       controller: _birth,
                       readOnly: true,
                       onTap: _pickBirthDate,
-                      suffixIcon: const Icon(
+                      suffixIcon: Icon(
                         Icons.calendar_today_outlined,
                         color: AppColors.textSecondary,
                         size: 20,
                       ),
                     ),
                     const SizedBox(height: 28),
-                    const Text(
+                    Text(
                       'Mục tiêu của bạn',
                       style: TextStyle(
                           fontSize: 15, color: AppColors.textSecondary),
@@ -176,7 +176,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               ),
               TextButton(
                 onPressed: _goToPermissions,
-                child: const Text(
+                child: Text(
                   'Bỏ qua',
                   style:
                       TextStyle(fontSize: 15, color: AppColors.textSecondary),
@@ -213,7 +213,7 @@ class _NumberField extends StatelessWidget {
       children: [
         Text(label,
             style:
-                const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+                TextStyle(fontSize: 15, color: AppColors.textSecondary)),
         const SizedBox(height: 10),
         TextFormField(
           controller: controller,

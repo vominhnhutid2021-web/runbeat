@@ -1,6 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'app_state.dart';
 import 'screens/main/main_shell.dart';
@@ -8,9 +7,11 @@ import 'screens/onboarding/welcome_screen.dart';
 import 'services/auth_service.dart';
 import 'services/cloud_sync.dart';
 import 'services/friends_service.dart';
+import 'services/group_challenge_service.dart';
+import 'services/home_widget_service.dart';
 import 'services/live_run_notification.dart';
 import 'services/storage_service.dart';
-import 'theme/app_colors.dart';
+import 'services/theme_service.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -23,15 +24,15 @@ Future<void> main() async {
   AuthService.restoreSession();
   CloudSync.instance.startListening();
   FriendsService.instance.startListening();
+  GroupChallengeService.instance.startListening();
   // Thông báo "đang chạy" trên màn hình khóa
   await LiveRunNotification.init();
 
-  // Thanh trạng thái chữ sáng trên nền tối
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: AppColors.background,
-  ));
+  // Theme sáng/tối (đọc lựa chọn đã lưu, chỉnh màu thanh trạng thái)
+  await ThemeService.instance.init();
+  // Widget màn hình chính (số bước + vòng mục tiêu)
+  await HomeWidgetService.init();
+
   runApp(const RunBeatApp());
 }
 
@@ -40,14 +41,20 @@ class RunBeatApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'RunBeat',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
-      // Đã đi qua màn mở đầu thì vào thẳng trang chủ
-      home: AppState.instance.onboarded
-          ? const MainShell()
-          : const WelcomeScreen(),
+    final theme = ThemeService.instance;
+    return ListenableBuilder(
+      listenable: theme,
+      builder: (context, _) => MaterialApp(
+        // Đổi theme → key mới → dựng lại toàn bộ app với bảng màu mới
+        key: ValueKey(theme.generation),
+        title: 'RunBeat',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.current,
+        // Đã đi qua màn mở đầu thì vào thẳng trang chủ
+        home: AppState.instance.onboarded
+            ? const MainShell()
+            : const WelcomeScreen(),
+      ),
     );
   }
 }

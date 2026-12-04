@@ -71,7 +71,7 @@ class _FriendsViewState extends State<FriendsView> {
                   tooltip: 'Tải lại',
                   onPressed: f.loading ? null : f.refresh,
                   icon: f.loading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
@@ -81,19 +81,19 @@ class _FriendsViewState extends State<FriendsView> {
                 ),
               ],
             ),
-            const Text('Tính từ Thứ Hai, theo tổng km chạy.',
+            Text('Tính từ Thứ Hai, theo tổng km chạy.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
             const SizedBox(height: 12),
             if (f.error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(f.error!,
-                    style: const TextStyle(color: AppColors.coral)),
+                    style: TextStyle(color: AppColors.coral)),
               ),
             for (var i = 0; i < f.leaderboard.length; i++)
               _LeaderRow(rank: i + 1, entry: f.leaderboard[i]),
             if (f.friendCount == 0 && !f.showSamples)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
                 child: Text(
                   'Chưa có bạn bè. Gửi mã của bạn cho bạn bè, hoặc bật "Bạn mẫu" để xem thử.',
@@ -106,7 +106,7 @@ class _FriendsViewState extends State<FriendsView> {
               activeThumbColor: AppColors.textOnLime,
               activeTrackColor: AppColors.lime,
               title: const Text('Hiện bạn mẫu (để demo)'),
-              subtitle: const Text('5 người chạy giả, không phải người thật',
+              subtitle: Text('5 người chạy giả, không phải người thật',
                   style: TextStyle(color: AppColors.textSecondary)),
               value: f.showSamples,
               onChanged: f.setShowSamples,
@@ -132,7 +132,7 @@ class _SignInHint extends StatelessWidget {
             const Text('Đăng nhập để kết bạn',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Bạn đang dùng thử. Tạo tài khoản để có mã kết bạn và lên bảng xếp hạng.',
               style: TextStyle(color: AppColors.textSecondary),
             ),
@@ -169,14 +169,14 @@ class _MyCodeCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Mã kết bạn của bạn',
+            Text('Mã kết bạn của bạn',
                 style: TextStyle(color: AppColors.textSecondary)),
             const SizedBox(height: 6),
             Row(
               children: [
                 Text(
                   code ?? '······',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 30,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 4,
@@ -214,7 +214,7 @@ class _MyCodeCard extends StatelessWidget {
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.lime,
-                  side: const BorderSide(color: AppColors.lime),
+                  side: BorderSide(color: AppColors.lime),
                   shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -259,7 +259,7 @@ class _LeaderRow extends StatelessWidget {
                 ? Icon(Icons.workspace_premium_rounded, color: medal)
                 : Text('$rank',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: AppColors.textSecondary)),
           ),
@@ -284,7 +284,7 @@ class _LeaderRow extends StatelessWidget {
                 ),
                 Text(
                   '${e.weekRuns} buổi · 🔥 ${e.streak} ngày',
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppColors.textSecondary, fontSize: 12),
                 ),
               ],
@@ -297,7 +297,7 @@ class _LeaderRow extends StatelessWidget {
           if (!e.isMe && !e.sample)
             PopupMenuButton<String>(
               color: AppColors.surface,
-              icon: const Icon(Icons.more_vert,
+              icon: Icon(Icons.more_vert,
                   size: 18, color: AppColors.textSecondary),
               onSelected: (_) => FriendsService.instance.removeFriend(e.uid),
               itemBuilder: (_) => const [

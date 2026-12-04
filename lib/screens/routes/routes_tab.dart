@@ -98,12 +98,12 @@ class _RoutesTabState extends State<RoutesTab> {
                   sliver: SliverToBoxAdapter(
                     child: Text(
                       '${routes.length} cung đường · tổng ${Fmt.km(totalKm, decimals: 1)} km',
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: AppColors.textSecondary),
                     ),
                   ),
                 ),
                 if (routes.isEmpty)
-                  const SliverPadding(
+                  SliverPadding(
                     padding: EdgeInsets.all(24),
                     sliver: SliverToBoxAdapter(
                       child: Text('Chưa có cung đường nào thuộc loại này.',
@@ -167,7 +167,7 @@ class _RouteCard extends StatelessWidget {
                                 fontSize: 17, fontWeight: FontWeight.w700)),
                       ),
                       if (route.sample)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.only(right: 8),
                           child: Text('Mẫu',
                               style: TextStyle(
@@ -184,7 +184,7 @@ class _RouteCard extends StatelessWidget {
                       if (gain != null) 'Leo +${gain.round()} m',
                       if (route.isLoop) 'Vòng khép kín',
                     ].join(' · '),
-                    style: const TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: AppColors.textSecondary),
                   ),
                 ],
               ),
@@ -257,16 +257,16 @@ class _EmptyState extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(24),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                   color: AppColors.surface, shape: BoxShape.circle),
-              child: const Icon(Icons.route_rounded,
+              child: Icon(Icons.route_rounded,
                   size: 48, color: AppColors.lime),
             ),
             const SizedBox(height: 20),
             const Text('Chưa có cung đường nào',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Vẽ cung đường trên bản đồ, hoặc bấm "Lưu thành cung đường" '
               'ở màn tổng kết sau khi chạy.',
               textAlign: TextAlign.center,
@@ -288,7 +288,7 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 10),
             TextButton(
               onPressed: RouteStore.instance.addSamples,
-              child: const Text('Thêm cung đường mẫu ở TP.HCM',
+              child: Text('Thêm cung đường mẫu ở TP.HCM',
                   style: TextStyle(color: AppColors.lime)),
             ),
           ],

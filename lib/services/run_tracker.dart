@@ -11,6 +11,7 @@ import '../models/saved_route.dart';
 import '../utils/geo.dart';
 import 'health_log.dart';
 import 'heart_rate.dart';
+import 'ghost_runner.dart';
 import 'route_guide.dart';
 import 'run_coach.dart';
 import 'run_history.dart';
@@ -61,6 +62,18 @@ class RunTracker extends ChangeNotifier {
   /// Cung đường đang chạy theo (null = chạy tự do).
   SavedRoute? route;
   RouteGuide? guide;
+
+  /// Lần chạy cũ để đua cùng (chỉ khi chạy theo cung đường).
+  GhostRunner? ghost;
+
+  /// Dẫn trước bóng ma bao nhiêu mét (âm = đang bị bỏ lại).
+  double? get ghostGap => ghost?.gapMeters(distance, elapsed);
+
+  /// Nhanh hơn bóng ma bao nhiêu giây tại cùng quãng đường.
+  double? get ghostGapSec => ghost?.gapSeconds(distance, elapsed);
+
+  /// Vị trí bóng ma trên bản đồ.
+  LatLng? get ghostPosition => ghost?.positionAt(elapsed);
   GuideState? guideState;
 
   // ---- Nội bộ ----
@@ -124,13 +137,15 @@ class RunTracker extends ChangeNotifier {
     required bool simulate,
     int simSpeed = 1,
     SavedRoute? route,
+    GhostRunner? ghost,
   }) async {
     _reset();
+    this.ghost = route == null || ghost == null || !ghost.usable ? null : ghost;
     this.simulate = simulate;
     this.simSpeed = simSpeed;
     this.route = route;
     guide = route == null ? null : RouteGuide(route);
-    _coach = RunCoach(guide: guide, routeName: route?.name);
+    _coach = RunCoach(guide: guide, routeName: route?.name, ghost: this.ghost);
     _hrSim = HeartRateSimulator(restHr: HealthLog.instance.latestRestingHr);
     _stepsAtStart = simulate ? null : StepService.instance.rawSteps;
     startTime = DateTime.now();
@@ -191,9 +206,22 @@ class RunTracker extends ChangeNotifier {
         heartRates: List.of(_hrSamples),
         hrSimulated: true,
         avgCadence: _avgCadence(),
+        routeId: route?.id,
       );
+      // Đua với chính mình: so thời gian hoàn thành cung đường
+      final g = ghost;
+      final r = route;
+      if (g != null && r != null) {
+        final target = r.distance * 0.98;
+        final mine = GhostRunner(session, label: '').timeAt(target);
+        final theirs = g.timeAt(target);
+        if (mine != null && theirs != null) {
+          session.ghostDeltaSec = (theirs - mine).round();
+          session.ghostLabel = g.label;
+        }
+      }
       RunHistory.instance.add(session);
-      _coach?.onFinish(distance, elapsed);
+      _coach?.onFinish(distance, elapsed, ghostDelta: session.ghostDeltaSec);
     }
     status = RunStatus.idle;
     _coach = null;
@@ -263,6 +291,7 @@ class RunTracker extends ChangeNotifier {
   bool _simLoop = true;
   double _simDist = 0; // mét đã đi dọc tuyến
   int _simTick = 0;
+  double _simBias = 0;
   final _rand = math.Random();
 
   void _startSimulation() {
@@ -271,6 +300,8 @@ class RunTracker extends ChangeNotifier {
     _simLoop = route == null || route!.isLoop;
     _simDist = 0;
     _simTick = 0;
+    // mỗi buổi demo nhanh/chậm khác nhau một chút → đua bóng ma có kịch tính
+    _simBias = (_rand.nextDouble() - 0.5) * 0.5;
     current = _simPath.first;
     accuracy = 5;
     _addPoint(current!, altitude: _simAltitude());
@@ -299,7 +330,8 @@ class RunTracker extends ChangeNotifier {
       // Tốc độ dao động 2,4–3,6 m/s (pace ~4:40 → 7:00) để heatmap có màu.
       final speed = 3.0 +
           0.6 * math.sin(_simTick / 45) +
-          (_rand.nextDouble() - 0.5) * 0.3;
+          (_rand.nextDouble() - 0.5) * 0.3 +
+          _simBias;
       _simDist += speed;
       if (!_simLoop) _simDist = math.min(_simDist, total);
 
@@ -367,6 +399,7 @@ class RunTracker extends ChangeNotifier {
       distance: distance,
       avgPace: avgPace,
       state: guideState,
+      elapsed: elapsed,
     );
   }
 
@@ -438,6 +471,7 @@ class RunTracker extends ChangeNotifier {
     route = null;
     guide = null;
     guideState = null;
+    ghost = null;
     _coach = null;
     heartRate = null;
     cadence = null;

@@ -91,7 +91,7 @@ class ChallengeService extends ChangeNotifier {
 
   // ----------------------- Danh mục -----------------------
 
-  static const catalog = [
+  static List<ChallengeDef> get catalog => [
     ChallengeDef(
       id: 'c_5k',
       title: 'Chạy 5K',
@@ -305,7 +305,7 @@ class ChallengeService extends ChangeNotifier {
 
   // ----------------------- Huy chương -----------------------
 
-  static const medals = [
+  static List<MedalDef> get medals => [
     MedalDef('m_first', 'Bước chạy đầu tiên', 'Hoàn thành buổi chạy đầu tiên.',
         Icons.flag_rounded, AppColors.lime),
     MedalDef('m_5k', 'Chinh phục 5K', 'Một buổi chạy từ 5 km trở lên.',
