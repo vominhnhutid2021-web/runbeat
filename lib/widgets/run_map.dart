@@ -55,6 +55,8 @@ class RunMap extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(40, 110, 40, 40),
               )
             : null,
+        minZoom: 3,
+        maxZoom: 20,
         backgroundColor: AppColors.background,
         onMapReady: onMapReady,
         interactionOptions: InteractionOptions(
@@ -67,7 +69,10 @@ class RunMap extends StatelessWidget {
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'com.runbeat.runbeat',
-          maxZoom: 19,
+          // OSM chỉ có ảnh tới mức 19; phóng to hơn thì phóng ảnh mức 19 lên
+          // (trước đây zoom quá 19 là bản đồ biến mất, chỉ còn lưới)
+          maxNativeZoom: 19,
+          maxZoom: 22,
           // Đảo màu bản đồ sáng thành tối cho hợp giao diện RunBeat
           tileBuilder: AppColors.isDark ? darkModeTileBuilder : null,
         ),

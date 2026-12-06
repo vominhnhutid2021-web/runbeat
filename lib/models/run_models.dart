@@ -1,5 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
+import '../services/interval_workout.dart' show IntervalResult;
+
 /// Một điểm GPS đã ghi trong buổi chạy.
 class TrackPoint {
   const TrackPoint({
@@ -69,6 +71,8 @@ class RunSession {
     this.routeId,
     this.ghostDeltaSec,
     this.ghostLabel,
+    this.intervals,
+    this.intervalName,
   });
 
   final String id;
@@ -106,6 +110,12 @@ class RunSession {
   /// "lần trước" / "kỷ lục"
   String? ghostLabel;
 
+  /// Kết quả từng đoạn nếu là buổi chạy biến tốc (gán lúc kết thúc).
+  List<IntervalResult>? intervals;
+
+  /// Tên bài biến tốc, ví dụ "6 × 400 m".
+  String? intervalName;
+
   int? get avgHr => heartRates.isEmpty
       ? null
       : (heartRates.reduce((a, b) => a + b) / heartRates.length).round();
@@ -138,6 +148,9 @@ class RunSession {
         if (routeId != null) 'routeId': routeId,
         if (ghostDeltaSec != null) 'ghostDelta': ghostDeltaSec,
         if (ghostLabel != null) 'ghostLabel': ghostLabel,
+        if (intervals != null && intervals!.isNotEmpty)
+          'intervals': [for (final r in intervals!) r.toJson()],
+        if (intervalName != null) 'intervalName': intervalName,
       };
 
   factory RunSession.fromJson(Map<String, dynamic> j) => RunSession(
@@ -161,6 +174,10 @@ class RunSession {
         routeId: j['routeId'] as String?,
         ghostDeltaSec: (j['ghostDelta'] as num?)?.toInt(),
         ghostLabel: j['ghostLabel'] as String?,
+        intervals: (j['intervals'] as List?)
+            ?.map((e) => IntervalResult.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+        intervalName: j['intervalName'] as String?,
       );
 
   /// Pace trung bình (giây/km)

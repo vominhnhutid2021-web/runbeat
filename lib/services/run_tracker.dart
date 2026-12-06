@@ -9,6 +9,9 @@ import '../app_state.dart';
 import '../models/run_models.dart';
 import '../models/saved_route.dart';
 import '../utils/geo.dart';
+import '../utils/gps_filter.dart';
+import 'cadence_detector.dart';
+import 'interval_workout.dart';
 import 'health_log.dart';
 import 'heart_rate.dart';
 import 'ghost_runner.dart';
@@ -94,10 +97,17 @@ class RunTracker extends ChangeNotifier {
   final _bodyRand = math.Random();
 
   /// Bỏ qua điểm GPS sai số lớn hơn mức này (mét).
-  static const _maxAccuracy = 25.0;
+  static const _maxAccuracy = 20.0;
 
-  /// Bỏ qua "bước nhảy" GPS nhanh hơn 12 m/s (~43 km/h) — không thể là chạy bộ.
-  static const _maxSpeed = 12.0;
+  /// Bỏ qua "bước nhảy" GPS nhanh hơn 7 m/s (~25 km/h, pace 2:23/km) —
+  /// nhanh hơn cả kỷ lục thế giới chạy 1 km nên chắc chắn là GPS nhảy.
+  static const _maxSpeed = 7.0;
+
+  /// Làm mượt vị trí GPS.
+  final _kalman = GpsKalman();
+
+  /// Đếm bước bằng cảm biến gia tốc (chỉ khi chạy thật).
+  CadenceDetector? _cadDet;
 
   bool get isActive => status != RunStatus.idle;
 
@@ -154,6 +164,8 @@ class RunTracker extends ChangeNotifier {
     if (simulate) {
       _startSimulation();
     } else {
+      _kalman.reset();
+      _cadDet = CadenceDetector()..start();
       _startGps();
       _stopwatch
         ..reset()
@@ -173,6 +185,8 @@ class RunTracker extends ChangeNotifier {
     status = RunStatus.paused;
     _stopwatch.stop();
     _startNewSegment = true;
+    _kalman.reset();
+    _cadDet?.clearWindow();
     _coach?.onPause();
     notifyListeners();
   }
@@ -220,11 +234,14 @@ class RunTracker extends ChangeNotifier {
           session.ghostLabel = g.label;
         }
       }
+      // Buổi chạy biến tốc: gắn kết quả từng đoạn
+      IntervalController.instance.finishInto(session);
       RunHistory.instance.add(session);
       _coach?.onFinish(distance, elapsed, ghostDelta: session.ghostDeltaSec);
     }
     status = RunStatus.idle;
     _coach = null;
+    if (IntervalController.instance.active) IntervalController.instance.clear();
     notifyListeners();
     return session;
   }
@@ -233,6 +250,7 @@ class RunTracker extends ChangeNotifier {
   void discard() {
     _stopAll();
     _reset();
+    if (IntervalController.instance.active) IntervalController.instance.clear();
     notifyListeners();
   }
 
@@ -260,8 +278,15 @@ class RunTracker extends ChangeNotifier {
       (p) {
         error = null;
         accuracy = p.accuracy;
-        current = LatLng(p.latitude, p.longitude);
-        if (status == RunStatus.running && p.accuracy <= _maxAccuracy) {
+        if (p.accuracy > _maxAccuracy) {
+          // điểm quá kém: chỉ cập nhật chất lượng GPS, không dùng vị trí
+          notifyListeners();
+          return;
+        }
+        // làm mượt bằng bộ lọc Kalman trước khi ghi
+        current = _kalman.process(p.latitude, p.longitude, p.accuracy,
+            p.timestamp.millisecondsSinceEpoch);
+        if (status == RunStatus.running) {
           elapsed = _stopwatch.elapsed;
           _addPoint(current!, altitude: p.altitude);
           _updateGuide();
@@ -292,6 +317,10 @@ class RunTracker extends ChangeNotifier {
   double _simDist = 0; // mét đã đi dọc tuyến
   int _simTick = 0;
   double _simBias = 0;
+
+  /// Chế độ demo: cộng thêm vào tốc độ giả lập (m/s) — bài biến tốc dùng
+  /// để đoạn nhanh chạy nhanh hơn, đoạn hồi sức đi chậm lại.
+  double simBoost = 0;
   final _rand = math.Random();
 
   void _startSimulation() {
@@ -331,7 +360,8 @@ class RunTracker extends ChangeNotifier {
       final speed = 3.0 +
           0.6 * math.sin(_simTick / 45) +
           (_rand.nextDouble() - 0.5) * 0.3 +
-          _simBias;
+          _simBias +
+          simBoost;
       _simDist += speed;
       if (!_simLoop) _simDist = math.min(_simDist, total);
 
@@ -368,26 +398,53 @@ class RunTracker extends ChangeNotifier {
       if (running && speed > 0.5) {
         cadence = (160 + (speed - 3) * 12 + (_bodyRand.nextDouble() - 0.5) * 4)
             .round();
-        _cadSum += cadence! * seconds;
-        _cadTime += seconds;
       } else {
         cadence = null;
       }
     } else {
-      // chạy thật: lấy từ cảm biến bước (trung bình từ lúc bắt đầu)
-      final now = StepService.instance.rawSteps;
-      _stepsAtStart ??= now;
-      final minutes = elapsed.inSeconds / 60;
-      if (now != null && _stepsAtStart != null && minutes > 0.25) {
-        cadence = ((now - _stepsAtStart!) / minutes).round();
-      }
+      cadence = running ? _realCadence(speed) : null;
+    }
+    if (running && cadence != null) {
+      _cadSum += cadence! * seconds;
+      _cadTime += seconds;
     }
   }
 
-  int? _avgCadence() {
-    if (simulate) return _cadTime > 0 ? (_cadSum / _cadTime).round() : null;
-    return cadence;
+  /// Cadence khi chạy thật, ưu tiên theo thứ tự:
+  ///   1. cảm biến gia tốc (đếm trực tiếp, 20 giây gần nhất)
+  ///   2. bộ đếm bước của máy (trung bình từ lúc bắt đầu)
+  ///   3. ước lượng từ tốc độ + chiều cao — khi cảm biến đếm thiếu rõ ràng
+  int? _realCadence(double speed) {
+    if (speed < 0.5) return null; // đang đứng yên
+    bool plausible(int? c) => c != null && c >= 60 && c <= 230;
+
+    int? c = _cadDet?.cadence;
+    if (!plausible(c)) {
+      final now = StepService.instance.rawSteps;
+      _stepsAtStart ??= now;
+      final minutes = elapsed.inSeconds / 60;
+      if (now != null && _stepsAtStart != null && minutes > 0.5) {
+        c = ((now - _stepsAtStart!) / minutes).round();
+      }
+    }
+    final est = _estimateCadence(speed);
+    if (!plausible(c) || (est != null && c! < est * 0.6)) c = est;
+    return c;
   }
+
+  /// Ước lượng cadence từ tốc độ: đi bộ dựa theo sải chân (theo chiều cao),
+  /// chạy bộ thường 150–190 bước/phút.
+  int? _estimateCadence(double speed) {
+    if (speed < 0.7) return null;
+    if (speed < 2.2) {
+      final stride = AppState.instance.strideMeters;
+      return (speed * 60 / stride).clamp(70, 140).round();
+    }
+    return (150 + (speed - 2.5) * 12).clamp(145, 200).round();
+  }
+
+  /// Cadence trung bình theo thời gian (chỉ tính lúc đang di chuyển).
+  int? _avgCadence() => _cadTime > 0 ? (_cadSum / _cadTime).round() : null;
 
   // =================== Xử lý điểm ===================
 
@@ -450,6 +507,8 @@ class RunTracker extends ChangeNotifier {
   }
 
   void _stopAll() {
+    _cadDet?.stop();
+    _cadDet = null;
     _gpsSub?.cancel(); // hủy stream → geolocator tự tắt thông báo chạy nền
     _gpsSub = null;
     _ticker?.cancel();

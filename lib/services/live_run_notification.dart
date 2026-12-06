@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../utils/formatters.dart';
 import 'heart_rate.dart';
+import 'interval_workout.dart';
 import 'route_guide.dart';
 import 'run_tracker.dart';
 
@@ -20,7 +21,12 @@ class LiveRunNotification {
   /// để thay nội dung thông báo đó thay vì hiện thêm một thông báo thứ hai.
   /// (Nếu ID khác ở phiên bản geolocator sau này thì chỉ là hiện 2 thông báo.)
   static const _id = 75415;
-  static const _channelId = 'geolocator_channel_01';
+
+  /// Kênh riêng mức "mặc định" (không âm thanh, không rung).
+  /// Kênh của geolocator là mức "thấp" → Android/MIUI coi là thông báo im lặng
+  /// và GIẤU khỏi màn hình khóa. Mức độ của kênh không đổi được sau khi tạo,
+  /// nên phải dùng kênh mới.
+  static const _channelId = 'runbeat_live_run';
   static const _channelName = 'Buổi chạy đang ghi';
 
   static DateTime? _lastShown;
@@ -81,6 +87,16 @@ class LiveRunNotification {
       parts.add('❤ $hr bpm · Z${HeartZones.zoneOf(hr)}');
     }
     var body = parts.join(' · ');
+    // Bài biến tốc: đoạn hiện tại lên đầu
+    final ic = IntervalController.instance;
+    final st = ic.step;
+    if (ic.active && st != null) {
+      final left = st.byDistance
+          ? '${ic.remaining.round()} m'
+          : Fmt.duration(Duration(seconds: ic.remaining.ceil()));
+      final rep = st.rep > 0 ? ' ${st.rep}/${ic.totalReps}' : '';
+      body = '⚡ ${st.kind.label}$rep · còn $left · $body';
+    }
     final g = t.guideState;
     if (g != null) {
       if (g.finished) {
@@ -102,12 +118,15 @@ class LiveRunNotification {
       _channelId,
       _channelName,
       channelDescription: 'Thời gian, quãng đường, pace khi đang chạy',
-      importance: Importance.low, // không kêu, không rung
-      priority: Priority.low,
+      // mức mặc định để được hiện trên màn hình khóa,
+      // nhưng tắt âm thanh và rung, chỉ "báo" một lần lúc bắt đầu
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
+      playSound: false,
+      enableVibration: false,
       ongoing: true, // không vuốt xóa được khi đang chạy
       autoCancel: false,
       onlyAlertOnce: true,
-      silent: true,
       showWhen: running,
       usesChronometer: running,
       when: running ? startMs : null,

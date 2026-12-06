@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../theme/app_colors.dart';
+import '../utils/gallery_saver.dart';
 
 /// Bảng chia sẻ ảnh dùng chung: hiện [card] để xem trước, bấm "Chia sẻ ảnh"
 /// sẽ chụp [card] thành PNG và mở bảng chia sẻ của Android
@@ -53,16 +54,37 @@ class _ShareImageSheetState extends State<_ShareImageSheet> {
   final _key = GlobalKey();
   bool _busy = false;
 
+  Future<Uint8List?> _render() async {
+    final boundary =
+        _key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null) return null;
+    final image = await boundary.toImage(pixelRatio: 3);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    return data?.buffer.asUint8List();
+  }
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    try {
+      final bytes = await _render();
+      if (bytes == null) return;
+      final name = widget.fileName.replaceAll('.png', '');
+      final msg = await saveImageToGallery(
+          bytes, '${name}_${DateTime.now().millisecondsSinceEpoch}');
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _share() async {
     setState(() => _busy = true);
     try {
-      final boundary =
-          _key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary == null) return;
-      final image = await boundary.toImage(pixelRatio: 3);
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (data == null) return;
-      final Uint8List bytes = data.buffer.asUint8List();
+      final bytes = await _render();
+      if (bytes == null) return;
       await SharePlus.instance.share(ShareParams(
         text: widget.text,
         files: [XFile.fromData(bytes, mimeType: 'image/png')],
@@ -96,8 +118,25 @@ class _ShareImageSheetState extends State<_ShareImageSheet> {
             Text('Chờ bản đồ hiện đầy đủ rồi hãy chia sẻ.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
+            Row(
+              children: [
+                SizedBox(
+                  height: 54,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.lime,
+                      side: BorderSide(color: AppColors.lime),
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: _busy ? null : _save,
+                    icon: const Icon(Icons.download_rounded),
+                    label: const Text('Lưu',
+                        style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: SizedBox(
               height: 54,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
@@ -114,9 +153,12 @@ class _ShareImageSheetState extends State<_ShareImageSheet> {
                             strokeWidth: 2, color: AppColors.textOnLime),
                       )
                     : const Icon(Icons.share_rounded),
-                label: const Text('Chia sẻ ảnh (Zalo, Instagram...)',
+                label: const Text('Chia sẻ ảnh',
                     style: TextStyle(fontWeight: FontWeight.w700)),
               ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

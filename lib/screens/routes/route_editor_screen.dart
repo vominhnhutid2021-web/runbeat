@@ -215,6 +215,8 @@ class FlutterMapTapWrapper extends StatelessWidget {
       options: MapOptions(
         initialCenter: center,
         initialZoom: 15.5,
+        minZoom: 3,
+        maxZoom: 20,
         backgroundColor: AppColors.background,
         onTap: onTap,
         onMapReady: onReady,
@@ -226,7 +228,10 @@ class FlutterMapTapWrapper extends StatelessWidget {
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'com.runbeat.runbeat',
-          maxZoom: 19,
+          // OSM chỉ có ảnh tới mức 19; phóng to hơn thì phóng ảnh mức 19 lên
+          // (trước đây zoom quá 19 là bản đồ biến mất, chỉ còn lưới)
+          maxNativeZoom: 19,
+          maxZoom: 22,
           tileBuilder: AppColors.isDark ? darkModeTileBuilder : null,
         ),
         if (path.length >= 2)

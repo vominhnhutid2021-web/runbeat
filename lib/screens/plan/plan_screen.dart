@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../app_state.dart';
 import '../../services/home_widget_service.dart';
+import '../../services/interval_workout.dart';
+import '../run/interval_screen.dart';
 import '../../services/training_plan.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/formatters.dart';
@@ -24,6 +26,26 @@ String _dayText(DateTime d) => '${_wdLong[d.weekday - 1]}, ${Fmt.date(d)}';
 
 /// Về tab Chạy để bắt đầu buổi tập (MainShell tự đóng các màn con).
 void _goRun() => HomeWidgetService.openTab.value = 1;
+
+/// Bắt đầu bài [w]: bài biến tốc mở màn hướng dẫn biến tốc,
+/// các bài khác về tab Chạy.
+void _startWorkout(BuildContext context, PlanWorkout w) {
+  if (w.type == WorkoutType.interval) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => IntervalScreen(
+          suggested: IntervalWorkout.fromDescription(
+            w.desc,
+            name: 'Giáo án · tuần ${w.week + 1}',
+          ),
+        ),
+      ),
+    );
+  } else {
+    _goRun();
+  }
+}
 
 /// Giáo án tập luyện: tạo theo mục tiêu, xem lịch theo tuần, đánh dấu hoàn thành.
 class PlanScreen extends StatelessWidget {
@@ -616,7 +638,12 @@ class _TodayCard extends StatelessWidget {
           ],
           if (status == WorkoutStatus.today) ...[
             const SizedBox(height: 14),
-            PrimaryButton(label: 'Bắt đầu chạy', onPressed: _goRun),
+            PrimaryButton(
+              label: w.type == WorkoutType.interval
+                  ? 'Bắt đầu biến tốc'
+                  : 'Bắt đầu chạy',
+              onPressed: () => _startWorkout(context, w),
+            ),
           ],
           if (status == WorkoutStatus.done || status == WorkoutStatus.rest) ...[
             const SizedBox(height: 10),
@@ -842,7 +869,11 @@ void _showDetail(BuildContext context, PlanWorkout w) {
               const SizedBox(height: 18),
               if (status == WorkoutStatus.today) ...[
                 PrimaryButton(
-                    label: 'Bắt đầu chạy', onPressed: () => act(_goRun)),
+                    label: 'Bắt đầu chạy',
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _startWorkout(context, w);
+                    }),
                 const SizedBox(height: 10),
               ],
               if (status == WorkoutStatus.done ||

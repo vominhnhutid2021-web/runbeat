@@ -16,6 +16,8 @@ import '../../utils/formatters.dart';
 import '../../utils/pace_colors.dart';
 import '../../widgets/run_map.dart';
 import '../../widgets/share_image_sheet.dart';
+import 'photo_share_screen.dart';
+import '../../services/interval_workout.dart';
 import '../challenges/challenges_tab.dart' show MedalIcon;
 import '../onboarding/welcome_screen.dart' show AppLogo;
 import '../routes/route_detail_screen.dart';
@@ -32,7 +34,11 @@ class RunSummaryScreen extends StatefulWidget {
 
 class _RunSummaryScreenState extends State<RunSummaryScreen> {
   bool _heatmap = true;
-  late final _SpeedRange _range = _SpeedRange.from(widget.run.points);
+  late final List<double> _speeds = _smoothedSpeeds(widget.run.points);
+  late final _SpeedRange _range = _SpeedRange.from(_speeds);
+
+  /// Pace nhanh nhất trên một đoạn liền ≥ 200 m (không bị GPS nhảy làm sai).
+  late final double? _bestPace = _bestPaceOver(widget.run.points, 200);
   late final List<Polyline> _heatLines = _buildHeatLines();
   late final List<Polyline> _routeLines =
       RunMap.routeLines(widget.run.points, color: const Color(0xFF3B82F6));
@@ -79,6 +85,61 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
       ),
     );
   }
+
+  /// Chọn kiểu ảnh chia sẻ: kèm ảnh chụp (kiểu Strava) hoặc thẻ bản đồ.
+  void _chooseShare() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(left: 8, bottom: 8),
+                child: Text('Chia sẻ buổi chạy',
+                    style:
+                        TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              ),
+              ListTile(
+                leading: Icon(Icons.add_a_photo_rounded, color: AppColors.lime),
+                title: const Text('Ảnh chụp + số liệu',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text('Chụp ảnh hoặc chọn từ thư viện, vẽ km, pace, lộ trình lên ảnh',
+                    style: TextStyle(color: AppColors.textSecondary)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openPhotoShare();
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.map_rounded, color: AppColors.lime),
+                title: const Text('Thẻ bản đồ',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text('Bản đồ lộ trình kèm số liệu',
+                    style: TextStyle(color: AppColors.textSecondary)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _shareRun();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openPhotoShare() => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => PhotoShareScreen(run: widget.run)),
+      );
 
   void _shareRun() {
     final run = widget.run;
@@ -154,7 +215,7 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
   /// Tô màu từng đoạn ngắn (4 điểm) theo tốc độ trung bình của đoạn đó.
   List<Polyline> _buildHeatLines() {
     final pts = widget.run.points;
-    final speeds = _smoothedSpeeds(pts);
+    final speeds = _speeds;
     final lines = <Polyline>[];
     const chunk = 4;
     var i = 0;
@@ -184,14 +245,35 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
     return lines;
   }
 
-  /// Làm mượt tốc độ bằng trung bình 7 điểm xung quanh.
+  /// Pace (giây/km) nhanh nhất trên một đoạn liên tục dài ít nhất [window] mét.
+  /// Dùng "hai con trỏ": với mỗi điểm cuối, tìm điểm đầu gần nhất sao cho
+  /// đoạn giữa hai điểm vẫn ≥ [window].
+  static double? _bestPaceOver(List<TrackPoint> pts, double window) {
+    double? best;
+    var j = 0;
+    for (var i = 1; i < pts.length; i++) {
+      while (j + 1 < i && pts[i].distance - pts[j + 1].distance >= window) {
+        j++;
+      }
+      final dd = pts[i].distance - pts[j].distance;
+      if (dd < window) continue;
+      final dt = (pts[i].elapsed - pts[j].elapsed).inMilliseconds / 1000;
+      if (dt <= 0) continue;
+      final pace = dt / (dd / 1000);
+      if (best == null || pace < best) best = pace;
+    }
+    return best;
+  }
+
+  /// Làm mượt tốc độ bằng trung bình 7 điểm xung quanh
+  /// (bỏ các giá trị > 7 m/s — chắc chắn là GPS nhảy ở dữ liệu cũ).
   static List<double> _smoothedSpeeds(List<TrackPoint> pts) {
     return List.generate(pts.length, (i) {
       var sum = 0.0;
       var n = 0;
       for (var j = math.max(1, i - 3); j <= math.min(pts.length - 1, i + 3); j++) {
         if (pts[j].segment == pts[i].segment) {
-          sum += pts[j].speed;
+          sum += math.min(pts[j].speed, 7.0);
           n++;
         }
       }
@@ -257,7 +339,7 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
                         const SizedBox(width: 10),
                         _CircleIcon(
                           icon: Icons.share_rounded,
-                          onTap: _shareRun,
+                          onTap: _chooseShare,
                         ),
                         const Spacer(),
                         _Toggle(
@@ -295,6 +377,11 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
                   '${run.simulated ? ' · ghi bằng chế độ demo' : ''}',
                   style: TextStyle(color: AppColors.textSecondary),
                 ),
+                if (run.intervals != null &&
+                    run.intervals!.any((r) => r.kind == IntervalKind.work)) ...[
+                  const SizedBox(height: 16),
+                  _IntervalSummary(run: run),
+                ],
                 if (run.ghostDeltaSec != null) ...[
                   const SizedBox(height: 16),
                   _GhostResult(
@@ -331,7 +418,7 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
                             small: true,
                           ),
                           _Stat(
-                            Fmt.pace(_range.fastPace),
+                            Fmt.pace(_bestPace ?? run.avgPace),
                             'Pace nhanh nhất',
                             small: true,
                           ),
@@ -354,6 +441,22 @@ class _RunSummaryScreenState extends State<RunSummaryScreen> {
                     icon: const Icon(Icons.bookmark_add_rounded),
                     label: const Text('Lưu thành cung đường',
                         style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.lime,
+                      foregroundColor: AppColors.textOnLime,
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: _openPhotoShare,
+                    icon: const Icon(Icons.add_a_photo_rounded),
+                    label: const Text('Thêm ảnh & chia sẻ',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
                   ),
                 ),
                 const SizedBox(height: 28),
@@ -537,8 +640,10 @@ class _SpeedRange {
   final double slow; // m/s
   final double fast; // m/s
 
-  factory _SpeedRange.from(List<TrackPoint> pts) {
-    final s = pts.map((p) => p.speed).where((v) => v > 0.5).toList()..sort();
+  /// Thang màu theo phân vị 5%–95% của tốc độ đã làm mượt,
+  /// để vài điểm bất thường không kéo giãn cả thang.
+  factory _SpeedRange.from(List<double> speeds) {
+    final s = speeds.where((v) => v > 0.5).toList()..sort();
     if (s.length < 5) return _SpeedRange(2.0, 4.0);
     final lo = s[(s.length * 0.05).floor()];
     final hi = s[(s.length * 0.95).floor().clamp(0, s.length - 1)];
@@ -803,6 +908,104 @@ class _GhostResult extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bảng pace từng lần chạy nhanh của bài biến tốc.
+class _IntervalSummary extends StatelessWidget {
+  const _IntervalSummary({required this.run});
+  final RunSession run;
+
+  @override
+  Widget build(BuildContext context) {
+    final work = run.intervals!
+        .where((r) => r.kind == IntervalKind.work && r.pace != null)
+        .toList();
+    if (work.isEmpty) return const SizedBox.shrink();
+    final paces = work.map((r) => r.pace!).toList();
+    final best = paces.reduce(math.min);
+    final worst = paces.reduce(math.max);
+    final bestRep = work[paces.indexOf(best)].rep;
+    final spread = (worst - best).round();
+
+    final String comment;
+    if (work.length >= 3 && paces.last - paces.first > 15) {
+      comment = 'Các lần cuối chậm dần — lần sau hãy bắt đầu chậm hơn một chút.';
+    } else if (spread <= 15) {
+      comment = 'Giữ tốc độ rất đều giữa các lần. Tuyệt vời! 💪';
+    } else {
+      comment = 'Tốc độ còn dao động — cố giữ đều pace ở mọi lần.';
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.coral.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.bolt_rounded, color: AppColors.coral),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text('Biến tốc · ${run.intervalName ?? ''}',
+                    style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (final r in work)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 52,
+                    child: Text('Lần ${r.rep}',
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(5),
+                      child: LinearProgressIndicator(
+                        // thanh dài hơn = nhanh hơn
+                        value: worst == best
+                            ? 1.0
+                            : 0.35 + 0.65 * (worst - r.pace!) / (worst - best),
+                        minHeight: 10,
+                        backgroundColor: AppColors.surfaceLight,
+                        valueColor: AlwaysStoppedAnimation(
+                            r.pace == best ? AppColors.lime : AppColors.coral),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 96,
+                    child: Text(
+                      '${r.pace == best ? '⚡ ' : ''}${Fmt.pace(r.pace)} /km',
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 4),
+          Text(
+            'Nhanh nhất: lần $bestRep · chênh lệch nhanh – chậm ${spread}s/km',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+          ),
+          const SizedBox(height: 4),
+          Text(comment, style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),
     );

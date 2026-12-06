@@ -8,6 +8,8 @@ import '../../services/permission_service.dart';
 import '../../services/run_history.dart';
 import '../../services/run_tracker.dart';
 import '../../services/training_plan.dart';
+import '../../services/interval_workout.dart';
+import 'interval_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/app_buttons.dart';
@@ -109,7 +111,20 @@ class _RunTabState extends State<RunTab> {
               }
               return Padding(
                 padding: const EdgeInsets.only(bottom: 16),
-                child: Container(
+                child: GestureDetector(
+                 onTap: w.type == WorkoutType.interval
+                    ? () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => IntervalScreen(
+                              suggested: IntervalWorkout.fromDescription(
+                                  w.desc,
+                                  name: 'Giáo án · tuần ${w.week + 1}'),
+                            ),
+                          ),
+                        )
+                    : null,
+                 child: Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: w.type.color.withValues(alpha: 0.12),
@@ -129,7 +144,9 @@ class _RunTabState extends State<RunTab> {
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w800)),
                             Text(
-                                '${w.type.zone} · chạy đủ 80% là tự đánh dấu xong',
+                                w.type == WorkoutType.interval
+                                    ? 'Chạm để mở hướng dẫn biến tốc ›'
+                                    : '${w.type.zone} · chạy đủ 80% là tự đánh dấu xong',
                                 style: TextStyle(
                                     fontSize: 12,
                                     color: AppColors.textSecondary)),
@@ -138,6 +155,7 @@ class _RunTabState extends State<RunTab> {
                       ),
                     ],
                   ),
+                 ),
                 ),
               );
             },
@@ -253,6 +271,15 @@ class _RunTabState extends State<RunTab> {
             label: _starting ? 'Đang chuẩn bị...' : 'Bắt đầu chạy',
             uppercase: true,
             onPressed: _starting ? null : _start,
+          ),
+          const SizedBox(height: 10),
+          SecondaryButton(
+            label: 'Chạy biến tốc',
+            icon: Icons.bolt_rounded,
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const IntervalScreen()),
+            ),
           ),
           const SizedBox(height: 32),
 

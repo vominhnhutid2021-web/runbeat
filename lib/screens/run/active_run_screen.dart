@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 
 import '../../app_state.dart';
 import '../../services/heart_rate.dart';
+import '../../services/interval_workout.dart';
 import '../../services/route_guide.dart';
 import '../../services/run_tracker.dart';
 import '../../services/voice_service.dart';
@@ -132,7 +133,8 @@ class _ActiveRunScreenState extends State<ActiveRunScreen> {
       },
       child: Scaffold(
         body: ListenableBuilder(
-          listenable: Listenable.merge([_tracker, AppState.instance]),
+          listenable: Listenable.merge(
+              [_tracker, AppState.instance, IntervalController.instance]),
           builder: (context, _) {
             final t = _tracker;
             final pos = t.current;
@@ -179,6 +181,10 @@ class _ActiveRunScreenState extends State<ActiveRunScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                     child: Column(
                       children: [
+                        if (IntervalController.instance.active) ...[
+                          const _IntervalBanner(),
+                          const SizedBox(height: 10),
+                        ],
                         if (t.guideState != null) ...[
                           _GuideBanner(state: t.guideState!),
                           const SizedBox(height: 10),
@@ -715,4 +721,122 @@ class _GhostBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Dải hướng dẫn chạy biến tốc: đoạn hiện tại, đếm ngược, lần mấy.
+class _IntervalBanner extends StatelessWidget {
+  const _IntervalBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = IntervalController.instance;
+    final s = c.step;
+    if (s == null) {
+      return _box(
+        AppColors.lime,
+        Row(
+          children: [
+            Icon(Icons.emoji_events_rounded, color: AppColors.lime, size: 30),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text('Hoàn thành bài biến tốc! Bấm ■ để lưu.',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            ),
+          ],
+        ),
+      );
+    }
+    final color = s.kind.color;
+    final remain = s.byDistance
+        ? '${c.remaining.round()} m'
+        : _clockText(c.remaining.ceil());
+    final next = c.nextStep;
+    final pace = c.stepPace;
+
+    return _box(
+      color,
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.kind.banner,
+                      style: TextStyle(
+                          color: color,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1)),
+                  if (s.rep > 0)
+                    Text(
+                        s.kind == IntervalKind.work
+                            ? 'Lần ${s.rep}/${c.totalReps}'
+                            : 'Sau lần ${s.rep}/${c.totalReps}',
+                        style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w700)),
+                ],
+              ),
+              const Spacer(),
+              Text(remain,
+                  style: const TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: [FontFeature.tabularFigures()])),
+              IconButton(
+                tooltip: 'Bỏ qua đoạn này',
+                onPressed: c.skip,
+                icon: Icon(Icons.skip_next_rounded,
+                    color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: c.stepProgress,
+              minHeight: 8,
+              backgroundColor: AppColors.surfaceLight,
+              valueColor: AlwaysStoppedAnimation(color),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              if (pace != null && s.kind == IntervalKind.work)
+                Text('Pace đoạn ${Fmt.pace(pace)} /km',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+              const Spacer(),
+              if (next != null)
+                Text(
+                    'Tiếp: ${next.kind.label} ${next.targetText}',
+                    style: TextStyle(
+                        color: AppColors.textSecondary, fontSize: 12)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _clockText(int s) =>
+      '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+
+  Widget _box(Color color, Widget child) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+        decoration: BoxDecoration(
+          color: AppColors.surface.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: color, width: 2),
+          boxShadow: const [
+            BoxShadow(color: Colors.black26, blurRadius: 10, offset: Offset(0, 3)),
+          ],
+        ),
+        child: child,
+      );
 }
